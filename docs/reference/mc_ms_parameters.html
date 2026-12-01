@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">MetaboCensoR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.6.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.0</span>
       </span>
     </div>
 
@@ -77,163 +77,166 @@
     <div id="details">
     <h2>Details</h2>
     <p>Pass the returned list to <code>mc_filter_ms(parameters = ...)</code>. Merely creating the list does not change any analysis. All RT tolerances are in minutes. Da and ppm tolerances are alternatives selected separately for each subfilter. Explicit filter names in <code><a href="mc_filter_ms.html">mc_filter_ms()</a></code> override the enable flags.</p>
-<dl><dt><code>enable_iso2</code></dt>
+<dl><dt><code>enable_iso</code></dt>
 <dd><p>Enable isotope filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "isotopes" to select isotope filtering explicitly. Default: <code>TRUE</code>.</p></dd>
 
-<dt><code>iso_cor2</code></dt>
+<dt><code>iso_cor</code></dt>
 <dd><p>Minimum Pearson correlation between the sample-intensity profiles of a candidate isotope and its parent feature. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: <code>0.8</code>.</p></dd>
 
-<dt><code>iso_rt2</code></dt>
+<dt><code>iso_rt</code></dt>
 <dd><p>Maximum retention-time difference, in minutes, between a candidate isotope and its parent feature. Default: <code>0.01</code>.</p></dd>
 
-<dt><code>iso_tol_type2</code></dt>
-<dd><p>Mass-tolerance unit for isotope matching: "da" uses iso_mz_tol2; "ppm" uses iso_ppm2. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
+<dt><code>iso_tol_type</code></dt>
+<dd><p>Mass-tolerance unit for isotope matching: "da" uses iso_mz_tol; "ppm" uses iso_ppm. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
 
-<dt><code>iso_mz_tol2</code></dt>
-<dd><p>Absolute mass tolerance in Da for isotope matching. Used only when iso_tol_type2 = "da". Default: <code>0.005</code>.</p></dd>
+<dt><code>iso_mz_tol</code></dt>
+<dd><p>Absolute mass tolerance in Da for isotope matching. Used only when iso_tol_type = "da". Default: <code>0.005</code>.</p></dd>
 
-<dt><code>iso_ppm2</code></dt>
-<dd><p>Relative mass tolerance in ppm for isotope matching. Used only when iso_tol_type2 = "ppm". Default: <code>10</code>.</p></dd>
+<dt><code>iso_ppm</code></dt>
+<dd><p>Relative mass tolerance in ppm for isotope matching. Used only when iso_tol_type = "ppm". Default: <code>10</code>.</p></dd>
 
-<dt><code>iso_zmax2</code></dt>
+<dt><code>iso_zmax</code></dt>
 <dd><p>Maximum charge state searched for isotope relationships. For example, 3 searches charge states 1, 2 and 3. Default: <code>3</code>.</p></dd>
 
-<dt><code>iso_n2</code></dt>
-<dd><p>Maximum isotope order k searched. Expected isotope spacing is 1.00336 * k / z Da, for orders 1 through iso_n2 and charges 1 through iso_zmax2. Default: <code>1</code>.</p></dd>
+<dt><code>iso_n</code></dt>
+<dd><p>Maximum isotope order k searched. Expected isotope spacing is 1.00336 * k / z Da, for orders 1 through iso_n and charges 1 through iso_zmax. Default: <code>1</code>.</p></dd>
 
-<dt><code>iso_nd2</code></dt>
-<dd><p>Number of additional dimer-pattern isotope shifts searched: 1.00336 * (j + 0.5) Da for j from 1 through iso_nd2. Default: <code>3</code>.</p></dd>
+<dt><code>iso_nd</code></dt>
+<dd><p>Number of additional dimer-pattern isotope shifts searched: 1.00336 * (j + 0.5) Da for j from 1 through iso_nd. Default: <code>3</code>.</p></dd>
 
-<dt><code>enable_add2</code></dt>
+<dt><code>enable_add</code></dt>
 <dd><p>Enable adduct filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "adducts" to select adduct filtering explicitly. Default: <code>TRUE</code>.</p></dd>
 
-<dt><code>add_pol2</code></dt>
-<dd><p>Ionization polarity used to select adduct definitions: "positive" or "negative". Set nl_pol2 separately if neutral-loss filtering is also used. Default: <code>positive</code>.</p></dd>
+<dt><code>add_pol</code></dt>
+<dd><p>Ionization polarity used to select adduct definitions: "positive" or "negative". Set nl_pol separately if neutral-loss filtering is also used. Default: <code>positive</code>.</p></dd>
 
-<dt><code>add_cor2</code></dt>
+<dt><code>add_cor</code></dt>
 <dd><p>Minimum Pearson correlation between the sample-intensity profiles of features proposed to belong to the same adduct family. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: <code>0.8</code>.</p></dd>
 
-<dt><code>add_rt2</code></dt>
+<dt><code>add_rt</code></dt>
 <dd><p>Maximum retention-time difference, in minutes, between features proposed to belong to the same adduct family. Default: <code>0.005</code>.</p></dd>
 
-<dt><code>add_tol_type2</code></dt>
-<dd><p>Mass-tolerance unit for adduct matching: "da" uses add_mz_tol2; "ppm" uses add_ppm2. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
+<dt><code>add_tol_type</code></dt>
+<dd><p>Mass-tolerance unit for adduct matching: "da" uses add_mz_tol; "ppm" uses add_ppm. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
 
-<dt><code>add_mz_tol2</code></dt>
-<dd><p>Absolute mass tolerance in Da for adduct matching. Used only when add_tol_type2 = "da". Default: <code>0.005</code>.</p></dd>
+<dt><code>add_mz_tol</code></dt>
+<dd><p>Absolute mass tolerance in Da for adduct matching. Used only when add_tol_type = "da". Default: <code>0.005</code>.</p></dd>
 
-<dt><code>add_ppm2</code></dt>
-<dd><p>Relative mass tolerance in ppm for adduct matching. Used only when add_tol_type2 = "ppm". Default: <code>10</code>.</p></dd>
+<dt><code>add_ppm</code></dt>
+<dd><p>Relative mass tolerance in ppm for adduct matching. Used only when add_tol_type = "ppm". Default: <code>10</code>.</p></dd>
 
-<dt><code>add_min_nm2</code></dt>
+<dt><code>add_min_nm</code></dt>
 <dd><p>Minimum candidate neutral mass in Da for adduct annotation. Candidate neutral masses must be strictly greater than this threshold. Default: <code>50</code>.</p></dd>
 
-<dt><code>add_strict_rt2</code></dt>
-<dd><p>If TRUE, restrict the total retention-time spread of an adduct family to add_rt2 minutes, in addition to pairwise matching. Default: <code>TRUE</code>.</p></dd>
+<dt><code>add_strict_rt</code></dt>
+<dd><p>If TRUE, restrict the total retention-time spread of an adduct family to add_rt minutes, in addition to pairwise matching. Default: <code>TRUE</code>.</p></dd>
 
-<dt><code>add_prefer2</code></dt>
+<dt><code>add_consistent_nm</code></dt>
+<dd><p>If TRUE, after correlation filtering and optional strict RT splitting, repeatedly select the largest connected subset whose accepted adduct assignments share a neutral-mass interval. Ties are resolved by mean correlation across unique feature pairs, then by the highest mean feature intensity. Assign each selected subset to a separate family and exclude its members from further selection. Retain unassigned features. Representative selection, including Preferred ions when enabled, follows family selection. Default: <code>FALSE</code>.</p></dd>
+
+<dt><code>add_prefer</code></dt>
 <dd><p>Prefer selected ion forms when choosing adduct-family representatives. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify. Default: <code>FALSE</code>.</p></dd>
 
-<dt><code>add_preferred2</code></dt>
+<dt><code>add_preferred</code></dt>
 <dd><p>Character vector of preferred ion names, matching the adduct definitions exactly. Default: <code>NULL</code>, using <code>"M+H"</code> for positive polarity or <code>"M-H"</code> for negative polarity. For example, <code>c("M+H", "M+Na")</code> prefers features with at least one assignment matching either ion form, without priority ordering.</p></dd>
 
-<dt><code>add_prefer_pct2</code></dt>
+<dt><code>add_prefer_pct</code></dt>
 <dd><p>Maximum intensity decrease (%) from the family's highest mean intensity for a preferred representative. Default: 10; range: 0–100.</p></dd>
 
-<dt><code>enable_nl2</code></dt>
+<dt><code>enable_nl</code></dt>
 <dd><p>Enable neutral-loss filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "neutral_losses" to select neutral-loss filtering explicitly. Default: <code>FALSE</code>.</p></dd>
 
-<dt><code>nl_pol2</code></dt>
-<dd><p>Ionization polarity used to select neutral-loss definitions: "positive" or "negative". Set add_pol2 separately if adduct filtering is also used. Default: <code>positive</code>.</p></dd>
+<dt><code>nl_pol</code></dt>
+<dd><p>Ionization polarity used to select neutral-loss definitions: "positive" or "negative". Set add_pol separately if adduct filtering is also used. Default: <code>positive</code>.</p></dd>
 
-<dt><code>nl_cor2</code></dt>
+<dt><code>nl_cor</code></dt>
 <dd><p>Minimum Pearson correlation between the sample-intensity profiles of features proposed to differ by a listed neutral loss. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: <code>0.95</code>.</p></dd>
 
-<dt><code>nl_rt2</code></dt>
+<dt><code>nl_rt</code></dt>
 <dd><p>Maximum retention-time difference, in minutes, between features proposed to differ by a listed neutral loss. Default: <code>0.002</code>.</p></dd>
 
-<dt><code>nl_tol_type2</code></dt>
-<dd><p>Mass-tolerance unit for neutral-loss matching: "da" uses nl_mz_tol2; "ppm" uses nl_ppm2. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
+<dt><code>nl_tol_type</code></dt>
+<dd><p>Mass-tolerance unit for neutral-loss matching: "da" uses nl_mz_tol; "ppm" uses nl_ppm. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
 
-<dt><code>nl_mz_tol2</code></dt>
-<dd><p>Absolute mass tolerance in Da for neutral-loss matching. Used only when nl_tol_type2 = "da". Default: <code>0.005</code>.</p></dd>
+<dt><code>nl_mz_tol</code></dt>
+<dd><p>Absolute mass tolerance in Da for neutral-loss matching. Used only when nl_tol_type = "da". Default: <code>0.005</code>.</p></dd>
 
-<dt><code>nl_ppm2</code></dt>
-<dd><p>Relative mass tolerance in ppm for neutral-loss matching. Used only when nl_tol_type2 = "ppm". Default: <code>10</code>.</p></dd>
+<dt><code>nl_ppm</code></dt>
+<dd><p>Relative mass tolerance in ppm for neutral-loss matching. Used only when nl_tol_type = "ppm". Default: <code>10</code>.</p></dd>
 
-<dt><code>enable_isf2</code></dt>
+<dt><code>enable_isf</code></dt>
 <dd><p>Enable in-source fragment filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "isf" to select in-source fragment filtering explicitly. Default: <code>FALSE</code>.</p></dd>
 
-<dt><code>isf_cor2</code></dt>
+<dt><code>isf_cor</code></dt>
 <dd><p>Minimum Pearson correlation between the sample-intensity profiles of a candidate in-source fragment and its precursor feature. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: <code>0.95</code>.</p></dd>
 
-<dt><code>isf_rt2</code></dt>
+<dt><code>isf_rt</code></dt>
 <dd><p>Maximum retention-time difference, in minutes, between a candidate in-source fragment and its precursor feature. Default: <code>0.01</code>.</p></dd>
 
-<dt><code>isf_control_int2</code></dt>
-<dd><p>If TRUE, require the mean fragment/precursor intensity ratio to fall between isf_ratio_min2 and isf_ratio_max2. If FALSE, omit this intensity-ratio condition. Default: <code>TRUE</code>.</p></dd>
+<dt><code>isf_control_int</code></dt>
+<dd><p>If TRUE, require the mean fragment/precursor intensity ratio to fall between isf_ratio_min and isf_ratio_max. If FALSE, omit this intensity-ratio condition. Default: <code>TRUE</code>.</p></dd>
 
-<dt><code>isf_ratio_min2</code></dt>
-<dd><p>Lower allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int2 = TRUE. Default: <code>0.001</code>.</p></dd>
+<dt><code>isf_ratio_min</code></dt>
+<dd><p>Lower allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int = TRUE. Default: <code>0.001</code>.</p></dd>
 
-<dt><code>isf_ratio_max2</code></dt>
-<dd><p>Upper allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int2 = TRUE. Default: <code>2.5</code>.</p></dd>
+<dt><code>isf_ratio_max</code></dt>
+<dd><p>Upper allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int = TRUE. Default: <code>2.5</code>.</p></dd>
 
-<dt><code>isf_ms2_check2</code></dt>
+<dt><code>isf_ms2_check</code></dt>
 <dd><p>If TRUE, require the candidate fragment m/z in an eligible MS2 spectrum of the precursor; supply spectra to mc_filter_ms(). Support in any eligible spectrum is sufficient. FALSE uses MS1 evidence only. Default: <code>TRUE</code>.</p></dd>
 
-<dt><code>isf_ms2_rel2</code></dt>
-<dd><p>Minimum intensity of a supporting MS2 peak, expressed as a percentage of that spectrum's base peak. For example, 1 means 1 percent. Used when isf_ms2_check2 = TRUE. Default: <code>1</code>.</p></dd>
+<dt><code>isf_ms2_rel</code></dt>
+<dd><p>Minimum intensity of a supporting MS2 peak, expressed as a percentage of that spectrum's base peak. For example, 1 means 1 percent. Used when isf_ms2_check = TRUE. Default: <code>1</code>.</p></dd>
 
-<dt><code>isf_ms2_mz_tol2</code></dt>
-<dd><p>Absolute tolerance in Da between the candidate in-source fragment m/z and a supporting MS2 peak. Used when isf_ms2_check2 = TRUE. Default: <code>0.01</code>.</p></dd>
+<dt><code>isf_ms2_mz_tol</code></dt>
+<dd><p>Absolute tolerance in Da between the candidate in-source fragment m/z and a supporting MS2 peak. Used when isf_ms2_check = TRUE. Default: <code>0.01</code>.</p></dd>
 
 <dt><code>isf_mgf_id_field</code></dt>
 <dd><p>Spectrum metadata field used to match MGF spectra to precursor feature IDs for in-source fragment checking; typically "acquisitionNum". Default: <code>acquisitionNum</code>.</p></dd>
 
-<dt><code>enable_mis2</code></dt>
+<dt><code>enable_mis</code></dt>
 <dd><p>Enable mispicked-ion filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "mispicked" to select mispicked-ion filtering explicitly. Default: <code>FALSE</code>.</p></dd>
 
-<dt><code>mis_cor2</code></dt>
+<dt><code>mis_cor</code></dt>
 <dd><p>Minimum Pearson correlation between the sample-intensity profiles of features proposed to be duplicate peak detections. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: <code>0.8</code>.</p></dd>
 
-<dt><code>mis_rt2</code></dt>
+<dt><code>mis_rt</code></dt>
 <dd><p>Maximum retention-time difference, in minutes, between features proposed to be duplicate peak detections. Default: <code>0.002</code>.</p></dd>
 
-<dt><code>mis_tol_type2</code></dt>
-<dd><p>Mass-tolerance unit for mispicked-ion matching: "da" uses mis_mz_tol2; "ppm" uses mis_ppm2. Only the selected tolerance is used. Default: <code>ppm</code>.</p></dd>
+<dt><code>mis_tol_type</code></dt>
+<dd><p>Mass-tolerance unit for mispicked-ion matching: "da" uses mis_mz_tol; "ppm" uses mis_ppm. Only the selected tolerance is used. Default: <code>ppm</code>.</p></dd>
 
-<dt><code>mis_mz_tol2</code></dt>
-<dd><p>Absolute mass tolerance in Da for mispicked-ion matching. Used only when mis_tol_type2 = "da". Default: <code>0.005</code>.</p></dd>
+<dt><code>mis_mz_tol</code></dt>
+<dd><p>Absolute mass tolerance in Da for mispicked-ion matching. Used only when mis_tol_type = "da". Default: <code>0.005</code>.</p></dd>
 
-<dt><code>mis_ppm2</code></dt>
-<dd><p>Relative mass tolerance in ppm for mispicked-ion matching. Used only when mis_tol_type2 = "ppm". Default: <code>10</code>.</p></dd>
+<dt><code>mis_ppm</code></dt>
+<dd><p>Relative mass tolerance in ppm for mispicked-ion matching. Used only when mis_tol_type = "ppm". Default: <code>10</code>.</p></dd>
 
-<dt><code>enable_ring2</code></dt>
+<dt><code>enable_ring</code></dt>
 <dd><p>Enable ringing/saturated-ion filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "ringing" to select ringing/saturated-ion filtering explicitly. Default: <code>FALSE</code>.</p></dd>
 
-<dt><code>ring_cor2</code></dt>
+<dt><code>ring_cor</code></dt>
 <dd><p>Minimum Pearson correlation between the sample-intensity profiles of a candidate ringing artifact and its high-intensity anchor. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: <code>0.8</code>.</p></dd>
 
-<dt><code>ring_rt2</code></dt>
+<dt><code>ring_rt</code></dt>
 <dd><p>Maximum retention-time difference, in minutes, between a candidate ringing artifact and its high-intensity anchor. Default: <code>0.05</code>.</p></dd>
 
-<dt><code>ring_tol_type2</code></dt>
-<dd><p>Mass-tolerance unit for ringing/saturated-ion matching: "da" uses ring_mz_tol2; "ppm" uses ring_ppm2. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
+<dt><code>ring_tol_type</code></dt>
+<dd><p>Mass-tolerance unit for ringing/saturated-ion matching: "da" uses ring_mz_tol; "ppm" uses ring_ppm. Only the selected tolerance is used. Default: <code>da</code>.</p></dd>
 
-<dt><code>ring_mz_tol2</code></dt>
-<dd><p>Absolute mass tolerance in Da for ringing/saturated-ion matching. Used only when ring_tol_type2 = "da". Default: <code>0.95</code>.</p></dd>
+<dt><code>ring_mz_tol</code></dt>
+<dd><p>Absolute mass tolerance in Da for ringing/saturated-ion matching. Used only when ring_tol_type = "da". Default: <code>0.95</code>.</p></dd>
 
-<dt><code>ring_ppm2</code></dt>
-<dd><p>Relative mass tolerance in ppm for ringing/saturated-ion matching. Used only when ring_tol_type2 = "ppm". Default: <code>500</code>.</p></dd>
+<dt><code>ring_ppm</code></dt>
+<dd><p>Relative mass tolerance in ppm for ringing/saturated-ion matching. Used only when ring_tol_type = "ppm". Default: <code>500</code>.</p></dd>
 
-<dt><code>ring_min_anch2</code></dt>
+<dt><code>ring_min_anch</code></dt>
 <dd><p>Minimum mean sample intensity for a feature to act as the high-intensity anchor in ringing/saturated-ion filtering. Default: <code>1e+05</code>.</p></dd>
 
-<dt><code>ring_ratio2</code></dt>
+<dt><code>ring_ratio</code></dt>
 <dd><p>Minimum ratio of anchor mean intensity to candidate artifact mean intensity in ringing/saturated-ion filtering. For example, 10 requires the anchor to be at least ten times as intense; must be at least 1. Default: <code>10</code>.</p></dd>
 
-<dt><code>ring_bidirectional2</code></dt>
+<dt><code>ring_bidirectional</code></dt>
 <dd><p>If TRUE, search for ringing artifacts below and above the anchor m/z. If FALSE, search only above the anchor m/z. Default: <code>FALSE</code>.</p></dd>
 
 
@@ -250,173 +253,176 @@
     <div id="ref-examples">
     <h2>Examples</h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">ms_options</span> <span class="op">&lt;-</span> <span class="fu">mc_ms_parameters</span><span class="op">(</span></span></span>
-<span class="r-in"><span>  iso_rt2 <span class="op">=</span> <span class="fl">0.01</span>, iso_cor2 <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
-<span class="r-in"><span>  iso_tol_type2 <span class="op">=</span> <span class="st">"da"</span>, iso_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
-<span class="r-in"><span>  add_rt2 <span class="op">=</span> <span class="fl">0.005</span>, add_cor2 <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
-<span class="r-in"><span>  add_tol_type2 <span class="op">=</span> <span class="st">"da"</span>, add_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
-<span class="r-in"><span>  add_pol2 <span class="op">=</span> <span class="st">"positive"</span>,</span></span>
-<span class="r-in"><span>  isf_rt2 <span class="op">=</span> <span class="fl">0.01</span>, isf_cor2 <span class="op">=</span> <span class="fl">0.95</span>,</span></span>
-<span class="r-in"><span>  isf_ms2_check2 <span class="op">=</span> <span class="cn">TRUE</span>, isf_ms2_mz_tol2 <span class="op">=</span> <span class="fl">0.01</span>,</span></span>
-<span class="r-in"><span>  isf_ms2_rel2 <span class="op">=</span> <span class="fl">1</span>, isf_mgf_id_field <span class="op">=</span> <span class="st">"acquisitionNum"</span></span></span>
+<span class="r-in"><span>  iso_rt <span class="op">=</span> <span class="fl">0.01</span>, iso_cor <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
+<span class="r-in"><span>  iso_tol_type <span class="op">=</span> <span class="st">"da"</span>, iso_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
+<span class="r-in"><span>  add_rt <span class="op">=</span> <span class="fl">0.005</span>, add_cor <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
+<span class="r-in"><span>  add_tol_type <span class="op">=</span> <span class="st">"da"</span>, add_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
+<span class="r-in"><span>  add_pol <span class="op">=</span> <span class="st">"positive"</span>,</span></span>
+<span class="r-in"><span>  isf_rt <span class="op">=</span> <span class="fl">0.01</span>, isf_cor <span class="op">=</span> <span class="fl">0.95</span>,</span></span>
+<span class="r-in"><span>  isf_ms2_check <span class="op">=</span> <span class="cn">TRUE</span>, isf_ms2_mz_tol <span class="op">=</span> <span class="fl">0.01</span>,</span></span>
+<span class="r-in"><span>  isf_ms2_rel <span class="op">=</span> <span class="fl">1</span>, isf_mgf_id_field <span class="op">=</span> <span class="st">"acquisitionNum"</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ms_options</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_iso2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_iso</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_cor2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_tol_type2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_tol_type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "da"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_mz_tol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_mz_tol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_ppm2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_ppm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_zmax2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_zmax</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_n2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_nd2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $iso_nd</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_add2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_add</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_pol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_pol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "positive"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_cor2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_tol_type2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_tol_type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "da"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_mz_tol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_mz_tol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_ppm2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_ppm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_min_nm2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_min_nm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 50</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_strict_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_strict_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_prefer2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_consistent_nm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_preferred2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_prefer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_preferred</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> NULL</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $add_prefer_pct2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $add_prefer_pct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_nl2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_nl</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_pol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_pol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "positive"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_cor2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.002</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_tol_type2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_tol_type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "da"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_mz_tol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_mz_tol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_ppm2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $nl_ppm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_isf2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_isf</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_cor2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_control_int2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_control_int</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ratio_min2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ratio_min</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ratio_max2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ratio_max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ms2_check2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ms2_check</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ms2_rel2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ms2_rel</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ms2_mz_tol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $isf_ms2_mz_tol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.01</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $isf_mgf_id_field</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "acquisitionNum"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_mis2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_mis</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_cor2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.002</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_tol_type2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_tol_type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ppm"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_mz_tol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_mz_tol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.005</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_ppm2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $mis_ppm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_ring2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $enable_ring</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_cor2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_cor</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.8</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_rt2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_rt</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_tol_type2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_tol_type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "da"</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_mz_tol2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_mz_tol</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.95</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_ppm2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_ppm</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 500</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_min_anch2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_min_anch</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 1e+05</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_ratio2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_ratio</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_bidirectional2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $ring_bidirectional</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-in"><span><span class="co"># Supply with: mc_filter_ms(imported, parameters = ms_options, ...)</span></span></span>

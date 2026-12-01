@@ -32,7 +32,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">MetaboCensoR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.6.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.0</span>
       </span>
     </div>
 
@@ -181,6 +181,7 @@ automatically. Set
 <span>  token_index <span class="op">=</span> <span class="fl">2</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">imported</span><span class="op">$</span><span class="va">sample_cols</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">imported</span><span class="op">$</span><span class="va">table</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">imported</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -227,9 +228,10 @@ follow the sample-column order.</p>
 <p>Reference: <a href="https://plyush1993.github.io/MetaboCensoR/reference/mc_filter_blank.html" class="external-link"><code>mc_filter_blank()</code></a>,
 <a href="https://plyush1993.github.io/MetaboCensoR/reference/mc_plot_blank.html" class="external-link"><code>mc_plot_blank()</code></a>.</p>
 <p><code>groups</code> is required: replace <code>"Blank"</code> with
-your blank group name(s). The default compares mean blank intensity
-against biological-group means. Use <code>mode = "drop_detected"</code>
-for the alternative detection-based rule.</p>
+your blank group name(s). The default <code>mode = "mean_cutoff"</code>
+compares mean blank intensity against biological-group means. Use
+<code>mode = "drop_detected"</code> for the alternative detection-based
+rule.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_blank</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_blank.html">mc_filter_blank</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">imported</span>,</span>
@@ -267,69 +269,70 @@ overrides these flags.</p>
 <code class="sourceCode R"><span><span class="va">ms_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_ms_parameters.html">mc_ms_parameters</a></span><span class="op">(</span></span>
 <span></span>
 <span>  <span class="co"># ISOTOPE FILTERING</span></span>
-<span>  enable_iso2 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  iso_cor2 <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  iso_rt2 <span class="op">=</span> <span class="fl">0.01</span>,</span>
-<span>  iso_tol_type2 <span class="op">=</span> <span class="st">"da"</span>,</span>
-<span>  iso_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span>
-<span>  iso_ppm2 <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  iso_zmax2 <span class="op">=</span> <span class="fl">3</span>,</span>
-<span>  iso_n2 <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  iso_nd2 <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  enable_iso <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  iso_cor <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  iso_rt <span class="op">=</span> <span class="fl">0.01</span>,</span>
+<span>  iso_tol_type <span class="op">=</span> <span class="st">"da"</span>,</span>
+<span>  iso_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span>
+<span>  iso_ppm <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  iso_zmax <span class="op">=</span> <span class="fl">3</span>,</span>
+<span>  iso_n <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  iso_nd <span class="op">=</span> <span class="fl">3</span>,</span>
 <span></span>
 <span>  <span class="co"># ADDUCT FILTERING</span></span>
-<span>  enable_add2 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  add_pol2 <span class="op">=</span> <span class="st">"positive"</span>,</span>
-<span>  add_cor2 <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  add_rt2 <span class="op">=</span> <span class="fl">0.005</span>,</span>
-<span>  add_tol_type2 <span class="op">=</span> <span class="st">"da"</span>,</span>
-<span>  add_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span>
-<span>  add_ppm2 <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  add_min_nm2 <span class="op">=</span> <span class="fl">50</span>,</span>
-<span>  add_strict_rt2 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  add_prefer2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  add_preferred2 <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  add_prefer_pct2 <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  enable_add <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  add_pol <span class="op">=</span> <span class="st">"positive"</span>,</span>
+<span>  add_cor <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  add_rt <span class="op">=</span> <span class="fl">0.005</span>,</span>
+<span>  add_tol_type <span class="op">=</span> <span class="st">"da"</span>,</span>
+<span>  add_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span>
+<span>  add_ppm <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  add_min_nm <span class="op">=</span> <span class="fl">50</span>,</span>
+<span>  add_strict_rt <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  add_consistent_nm <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  add_prefer <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  add_preferred <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  add_prefer_pct <span class="op">=</span> <span class="fl">10</span>,</span>
 <span></span>
 <span>  <span class="co"># NEUTRAL-LOSS FILTERING</span></span>
-<span>  enable_nl2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  nl_pol2 <span class="op">=</span> <span class="st">"positive"</span>,</span>
-<span>  nl_cor2 <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  nl_rt2 <span class="op">=</span> <span class="fl">0.002</span>,</span>
-<span>  nl_tol_type2 <span class="op">=</span> <span class="st">"da"</span>,</span>
-<span>  nl_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span>
-<span>  nl_ppm2 <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  enable_nl <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  nl_pol <span class="op">=</span> <span class="st">"positive"</span>,</span>
+<span>  nl_cor <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  nl_rt <span class="op">=</span> <span class="fl">0.002</span>,</span>
+<span>  nl_tol_type <span class="op">=</span> <span class="st">"da"</span>,</span>
+<span>  nl_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span>
+<span>  nl_ppm <span class="op">=</span> <span class="fl">10</span>,</span>
 <span></span>
 <span>  <span class="co"># IN-SOURCE FRAGMENT FILTERING</span></span>
-<span>  enable_isf2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  isf_cor2 <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  isf_rt2 <span class="op">=</span> <span class="fl">0.01</span>,</span>
-<span>  isf_control_int2 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  isf_ratio_min2 <span class="op">=</span> <span class="fl">0.001</span>,</span>
-<span>  isf_ratio_max2 <span class="op">=</span> <span class="fl">2.5</span>,</span>
-<span>  isf_ms2_check2 <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  isf_ms2_rel2 <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  isf_ms2_mz_tol2 <span class="op">=</span> <span class="fl">0.01</span>,</span>
+<span>  enable_isf <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  isf_cor <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  isf_rt <span class="op">=</span> <span class="fl">0.01</span>,</span>
+<span>  isf_control_int <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  isf_ratio_min <span class="op">=</span> <span class="fl">0.001</span>,</span>
+<span>  isf_ratio_max <span class="op">=</span> <span class="fl">2.5</span>,</span>
+<span>  isf_ms2_check <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  isf_ms2_rel <span class="op">=</span> <span class="fl">1</span>,</span>
+<span>  isf_ms2_mz_tol <span class="op">=</span> <span class="fl">0.01</span>,</span>
 <span>  isf_mgf_id_field <span class="op">=</span> <span class="st">"acquisitionNum"</span>,</span>
 <span></span>
 <span>  <span class="co"># MISPICKED-ION FILTERING</span></span>
-<span>  enable_mis2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  mis_cor2 <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  mis_rt2 <span class="op">=</span> <span class="fl">0.002</span>,</span>
-<span>  mis_tol_type2 <span class="op">=</span> <span class="st">"ppm"</span>,</span>
-<span>  mis_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span>
-<span>  mis_ppm2 <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  enable_mis <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  mis_cor <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  mis_rt <span class="op">=</span> <span class="fl">0.002</span>,</span>
+<span>  mis_tol_type <span class="op">=</span> <span class="st">"ppm"</span>,</span>
+<span>  mis_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span>
+<span>  mis_ppm <span class="op">=</span> <span class="fl">10</span>,</span>
 <span></span>
 <span>  <span class="co"># RINGING/SATURATED-ION FILTERING</span></span>
-<span>  enable_ring2 <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  ring_cor2 <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  ring_rt2 <span class="op">=</span> <span class="fl">0.05</span>,</span>
-<span>  ring_tol_type2 <span class="op">=</span> <span class="st">"da"</span>,</span>
-<span>  ring_mz_tol2 <span class="op">=</span> <span class="fl">0.95</span>,</span>
-<span>  ring_ppm2 <span class="op">=</span> <span class="fl">500</span>,</span>
-<span>  ring_min_anch2 <span class="op">=</span> <span class="fl">1e+05</span>,</span>
-<span>  ring_ratio2 <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  ring_bidirectional2 <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  enable_ring <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  ring_cor <span class="op">=</span> <span class="fl">0.8</span>,</span>
+<span>  ring_rt <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  ring_tol_type <span class="op">=</span> <span class="st">"da"</span>,</span>
+<span>  ring_mz_tol <span class="op">=</span> <span class="fl">0.95</span>,</span>
+<span>  ring_ppm <span class="op">=</span> <span class="fl">500</span>,</span>
+<span>  ring_min_anch <span class="op">=</span> <span class="fl">1e+05</span>,</span>
+<span>  ring_ratio <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>  ring_bidirectional <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
@@ -341,7 +344,7 @@ makes the template editable.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_ms.html">mc_filter_ms</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">after_blank</span>,</span>
-<span>  filters <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"isotopes"</span>, <span class="st">"adducts"</span>, <span class="st">"neutral_losses"</span>, <span class="st">"isf"</span>, <span class="st">"mispicked"</span>, <span class="st">"ringing"</span><span class="op">)</span>,</span>
 <span>  parameters <span class="op">=</span> <span class="va">ms_options</span>,</span>
 <span>  adducts <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  neutral_losses <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -349,12 +352,12 @@ makes the template editable.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p>To select filters explicitly, replace <code>filters = NULL</code>
 with, for example,
-<code>filters = c("isotopes", "adducts", "isf")</code>. ISF requires
-spectra when <code>isf_ms2_check2 = TRUE</code>.
+<code>filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing")</code>.
+ISF requires spectra when <code>isf_ms2_check = TRUE</code>.
 <strong>Optional:</strong> read an MGF before the call above and change
 <code>spectra = NULL</code> to <code>spectra = spectra</code>. Match the
 MGF feature-ID field to your data. For MS1-only ISF, change
-<code>isf_ms2_check2</code> to <code>FALSE</code> in the parameter
+<code>isf_ms2_check</code> to <code>FALSE</code> in the parameter
 template. Custom adduct and neutral-loss CSV paths or data frames
 replace their respective <code>NULL</code> arguments; see Reference for
 their required columns.</p>
@@ -406,7 +409,7 @@ group in <code>qc_group</code> and biological groups in
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_qc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_qc.html">mc_filter_qc</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">after_ms</span>,</span>
-<span>  filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zeros"</span>, <span class="st">"mean"</span>, <span class="st">"rsd"</span>, <span class="st">"dratio"</span>, <span class="st">"min"</span><span class="op">)</span>,</span>
 <span>  mode <span class="op">=</span> <span class="st">"group_any"</span>,</span>
 <span>  groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  zero_metric <span class="op">=</span> <span class="st">"count"</span>,</span>
@@ -421,10 +424,17 @@ group in <code>qc_group</code> and biological groups in
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_qc</span><span class="op">$</span><span class="va">qc_tbl</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_qc</span><span class="op">$</span><span class="va">removed_ids</span><span class="op">$</span><span class="va">qc</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># QC values and plots exist only when criteria were selected.</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">after_qc</span><span class="op">$</span><span class="va">qc_tbl</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">after_qc</span><span class="op">$</span><span class="va">qc_tbl</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0L</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/mc_plot_qc.html">mc_plot_qc</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">after_qc</span>, filters <span class="op">=</span> <span class="cn">NULL</span>, interactive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+<span><span class="co"># QC filters stats</span></span>
+<span><span class="va">qc_stats</span> <span class="op">&lt;-</span> <span class="va">after_qc</span><span class="op">$</span><span class="va">qc_tbl</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">metric</span>, <span class="va">Feature</span>, <span class="va">keep</span><span class="op">)</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">metric</span><span class="op">)</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>    removed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="va">keep</span><span class="op">)</span>,</span>
+<span>    .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span>
+<span><span class="va">qc_stats</span></span>
+<span></span>
+<span><span class="co"># QC filters plots</span></span>
+<span><span class="fu"><a href="../reference/mc_plot_qc.html">mc_plot_qc</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">after_qc</span>, filters <span class="op">=</span> <span class="cn">NULL</span>, interactive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p><code>qc_tbl</code> contains metric values and decisions.
 <code>pass</code> is the group-level decision; <code>keep</code> is the
 group-aggregated decision for that metric. Failures can overlap across
@@ -442,10 +452,11 @@ RSD, minimum and D-ratio cutoffs.</p>
 <div class="section level3">
 <h3 id="complete-peak-parameter-template">Complete peak parameter template<a class="anchor" aria-label="anchor" href="#complete-peak-parameter-template"></a>
 </h3>
-<p>No peak filters are selected by default. Set
-<code>peak_filters</code>, for example to <code>c("mz", "rt")</code>, to
-activate criteria. Enabled bounds apply only to selected filters. RT is
-in minutes, RMD in ppm, and AMD in Da.</p>
+<p>No peak filters are selected by default. Replace
+<code>filters = NULL</code> in <code>peak_filters</code> with, for
+example, <code>c("mz", "rt", "rmd", "amd", "target")</code>, to activate
+criteria. Enabled bounds apply only to selected filters. RT is in
+minutes, RMD in ppm, and AMD in Da.</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">peak_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_peak_parameters.html">mc_peak_parameters</a></span><span class="op">(</span></span>
 <span></span>
@@ -473,7 +484,7 @@ in minutes, RMD in ppm, and AMD in Da.</p>
 <span>  <span class="co"># Absolute mass defect</span></span>
 <span>  amd_min_enable <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  amd_max_enable <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  peak_amd_min <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  peak_amd_min <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span>,</span>
 <span>  peak_amd_max <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span></span>
 <span>  <span class="co"># Target matching</span></span>
@@ -490,7 +501,7 @@ in minutes, RMD in ppm, and AMD in Da.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_peak</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_peak.html">mc_filter_peak</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">after_qc</span>,</span>
-<span>  filters <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mz"</span>, <span class="st">"rt"</span>, <span class="st">"rmd"</span>, <span class="st">"amd"</span>, <span class="st">"target"</span><span class="op">)</span>,</span>
 <span>  parameters <span class="op">=</span> <span class="va">peak_options</span>,</span>
 <span>  targets <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  target_text <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -499,15 +510,23 @@ in minutes, RMD in ppm, and AMD in Da.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_peak</span><span class="op">$</span><span class="va">removed_ids</span><span class="op">$</span><span class="va">peak</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_peak</span><span class="op">$</span><span class="va">target_matches</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Plot selected properties, if any; target matching has no scatter plot.</span></span>
-<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/any.html" class="external-link">any</a></span><span class="op">(</span><span class="va">after_peak</span><span class="op">$</span><span class="va">peak</span><span class="op">$</span><span class="va">peak_filters</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mz"</span>, <span class="st">"rt"</span>, <span class="st">"rmd"</span>, <span class="st">"amd"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="fu"><a href="../reference/mc_plot_peak.html">mc_plot_peak</a></span><span class="op">(</span></span>
-<span>    x <span class="op">=</span> <span class="va">after_peak</span>,</span>
-<span>    filters <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>    interactive <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>    webgl <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span></code></pre></div>
+<span><span class="co"># Peak filters stats</span></span>
+<span><span class="va">peak_stats</span> <span class="op">&lt;-</span> <span class="va">after_peak</span><span class="op">$</span><span class="va">peak_tbl</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">tidyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyr.tidyverse.org/reference/pivot_longer.html" class="external-link">pivot_longer</a></span><span class="op">(</span></span>
+<span>    cols <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://tidyselect.r-lib.org/reference/starts_with.html" class="external-link">starts_with</a></span><span class="op">(</span><span class="st">"pass_"</span><span class="op">)</span>, <span class="va">keep</span><span class="op">)</span>,</span>
+<span>    names_to <span class="op">=</span> <span class="st">"metric"</span>,</span>
+<span>    values_to <span class="op">=</span> <span class="st">"pass"</span><span class="op">)</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/mutate.html" class="external-link">mutate</a></span><span class="op">(</span></span>
+<span>    metric <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/grep.html" class="external-link">sub</a></span><span class="op">(</span><span class="st">"^pass_"</span>, <span class="st">""</span>, <span class="va">metric</span><span class="op">)</span>,</span>
+<span>    metric <span class="op">=</span> <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/if_else.html" class="external-link">if_else</a></span><span class="op">(</span><span class="va">metric</span> <span class="op">==</span> <span class="st">"keep"</span>, <span class="st">"overall"</span>, <span class="va">metric</span><span class="op">)</span><span class="op">)</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/group_by.html" class="external-link">group_by</a></span><span class="op">(</span><span class="va">metric</span><span class="op">)</span> <span class="op">%&gt;%</span> </span>
+<span>  <span class="fu">dplyr</span><span class="fu">::</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/summarise.html" class="external-link">summarise</a></span><span class="op">(</span></span>
+<span>    removed <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="op">!</span><span class="va">pass</span><span class="op">)</span>,</span>
+<span>    .groups <span class="op">=</span> <span class="st">"drop"</span><span class="op">)</span></span>
+<span><span class="va">peak_stats</span></span>
+<span></span>
+<span><span class="co"># Peak filters plots</span></span>
+<span><span class="fu"><a href="../reference/mc_plot_peak.html">mc_plot_peak</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">after_peak</span>, filters <span class="op">=</span> <span class="cn">NULL</span>, interactive <span class="op">=</span> <span class="cn">TRUE</span>, webgl <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p><code>peak_tbl</code> contains the features entering this stage,
 property values, per-filter decisions, and the combined
 <code>keep</code> decision. <code>target_matches</code> contains target
@@ -516,16 +535,6 @@ and supply a CSV or data frame in <code>targets</code> (columns
 <code>mz</code> and <code>rt</code>), or comma-separated rows in
 <code>target_text</code>. Both m/z and RT tolerances must be
 satisfied.</p>
-<p><strong>Optional:</strong> inspect property distributions even with
-no peak filters selected. This explicitly changes the plotting argument
-from its default; inactive bounds are not drawn.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/mc_plot_peak.html">mc_plot_peak</a></span><span class="op">(</span></span>
-<span>  x <span class="op">=</span> <span class="va">after_peak</span>,</span>
-<span>  filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mz"</span>, <span class="st">"rt"</span>, <span class="st">"rmd"</span>, <span class="st">"amd"</span><span class="op">)</span>,</span>
-<span>  interactive <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  webgl <span class="op">=</span> <span class="cn">TRUE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -535,7 +544,7 @@ from its default; inactive bounds are not drawn.</p>
 <a href="https://plyush1993.github.io/MetaboCensoR/reference/print.metabocensor_result.html" class="external-link"><code>print.metabocensor_result()</code></a>,
 <a href="https://plyush1993.github.io/MetaboCensoR/reference/mc_plot_summary.html" class="external-link"><code>mc_plot_summary()</code></a>,
 <a href="https://plyush1993.github.io/MetaboCensoR/reference/mc_final_table.html" class="external-link"><code>mc_final_table()</code></a>.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">final</span> <span class="op">&lt;-</span> <span class="va">after_peak</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">final</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/mc_summary.html">mc_summary</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">final</span><span class="op">)</span></span>
@@ -556,7 +565,7 @@ be inspected and exported with the same functions.</p>
 <p><strong>Optional: compare settings.</strong> Start both alternatives
 from the same object before the stage. This example changes the blank
 cutoff deliberately; other arguments retain their defaults.</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">alternative_blank</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_blank.html">mc_filter_blank</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">imported</span>,</span>
 <span>  groups <span class="op">=</span> <span class="st">"Blank"</span>,</span>
@@ -582,7 +591,7 @@ cutoff deliberately; other arguments retain their defaults.</p>
 <p>By default, <code><a href="../reference/mc_export.html">mc_export()</a></code> returns the table without
 writing files or processing spectra. Replace the <code>NULL</code>
 arguments to write files or include spectra.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">output</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_export.html">mc_export</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">final</span>,</span>
 <span>  csv <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -597,7 +606,7 @@ arguments to write files or include spectra.</p>
 This is an adaptation of the default template. It requires
 <code>spectra</code> from the MGF import block and a correct
 correspondence between feature IDs and <code>id_field</code>.</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">output_dir</span> <span class="op">&lt;-</span> <span class="st">"MetaboCensoR_results"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">output_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">output</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_export.html">mc_export</a></span><span class="op">(</span></span>
@@ -612,7 +621,7 @@ correspondence between feature IDs and <code>id_field</code>.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">output</span><span class="op">$</span><span class="va">table</span><span class="op">)</span></span>
 <span><span class="va">output</span><span class="op">$</span><span class="va">spectra</span></span></code></pre></div>
 <p><strong>Alternative: export a CSV only.</strong></p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mc_write_table.html">mc_write_table</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">final</span>,</span>
 <span>  path <span class="op">=</span> <span class="st">"filtered_table.csv"</span>,</span>
@@ -620,7 +629,7 @@ correspondence between feature IDs and <code>id_field</code>.</p>
 <span><span class="op">)</span></span></code></pre></div>
 <p><strong>Alternative: subset and write spectra
 separately.</strong></p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">filtered_spectra</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_mgf.html">mc_filter_mgf</a></span><span class="op">(</span></span>
 <span>  spectra <span class="op">=</span> <span class="va">spectra</span>,</span>
 <span>  table <span class="op">=</span> <span class="va">final</span>,</span>
@@ -635,7 +644,7 @@ separately.</strong></p>
 <p>These optional base-R exports preserve useful supporting results
 separately from the final peak table. Empty or unavailable annotation
 tables are skipped.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">output_dir</span> <span class="op">&lt;-</span> <span class="st">"MetaboCensoR_results"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create</a></span><span class="op">(</span><span class="va">output_dir</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">write.csv</a></span><span class="op">(</span><span class="fu"><a href="../reference/mc_summary.html">mc_summary</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">final</span><span class="op">)</span>,</span>
@@ -663,7 +672,7 @@ tables are skipped.</p>
 <code>NULL</code> with a named list of that filter’s arguments
 (excluding <code>x</code>). This is an alternative to the separate
 filtering calls; start from <code>imported</code> again.</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_run.html">mc_run</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">imported</span>,</span>
 <span>  blank <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -675,7 +684,7 @@ filtering calls; start from <code>imported</code> again.</p>
 using the parameter list defined above. QC and peak stages are skipped.
 Inspect or export <code>after_run</code> with the same functions used
 for <code>final</code>.</p>
-<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_run</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_run.html">mc_run</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">imported</span>,</span>
 <span>  blank <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>groups <span class="op">=</span> <span class="st">"Blank"</span>, mode <span class="op">=</span> <span class="st">"mean_cutoff"</span>, cutoff <span class="op">=</span> <span class="fl">0.10</span>,</span>

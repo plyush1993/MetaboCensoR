@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">MetaboCensoR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.6.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.0</span>
       </span>
     </div>
 
@@ -90,7 +90,7 @@
     <div id="details">
     <h2>Details</h2>
     <p>All selected filters must pass. Minimum and maximum bounds are inclusive and enabled independently. Nonfinite property values fail an active bound.</p>
-<p>Nominal mass is <code>floor(mz + 0.5)</code>. Relative mass defect (RMD) is <code>1e6 * (mz - nominal_mass) / mz</code>, in ppm; absolute mass defect (AMD) is <code>abs(mz - nominal_mass)</code>, in Da. These calculations use the observed m/z, not a reconstructed neutral mass.</p>
+<p>Nominal mass is <code>floor(mz + 0.5)</code>. Relative mass defect (RMD) is <code>1e6 * (mz - nominal_mass) / mz</code>, in ppm; AMD is the signed mass defect <code>mz - nominal_mass</code>, in Da, and can be negative. No absolute-value transformation is applied. These calculations use the observed m/z, not a reconstructed neutral mass.</p>
 <p>Target matching requires both m/z and RT to fall within their tolerances. <code>target_peak_action = "remove"</code> removes matches; <code>"keep"</code> retains only matches. Nonfinite target rows are discarded. An empty usable target list does not filter features; a nonempty keep-only list with no matches raises an error.</p>
 <p>Each filtering stage can be used once per result object. To change its settings, start again from the object saved before that stage. Separate stages may be called in any order; each receives only the features retained so far.</p>
     </div>
@@ -123,13 +123,13 @@
 <span class="r-in"><span>  <span class="va">imported</span>, filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"mz"</span>, <span class="st">"rt"</span><span class="op">)</span>, parameters <span class="op">=</span> <span class="va">peak_options</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_peak</span><span class="op">$</span><span class="va">peak_tbl</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   Feature       mz        RT       RMD       AMD pass_mz pass_rt pass_rmd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     108 148.0277 0.3691534  187.4459 0.0277472   FALSE   FALSE     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     181 169.0462 0.3699988  273.5672 0.0462455   FALSE   FALSE     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     175 128.0198 0.3707691  154.4012 0.0197664   FALSE   FALSE     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4     231 216.9513 0.3714030 -224.6412 0.0487362    TRUE   FALSE     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5      43 234.9614 0.3725722 -164.4909 0.0386490    TRUE   FALSE     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6     145 244.9475 0.3726993 -214.2316 0.0524755    TRUE   FALSE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Feature       mz        RT       RMD        AMD pass_mz pass_rt pass_rmd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     108 148.0277 0.3691534  187.4459  0.0277472   FALSE   FALSE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     181 169.0462 0.3699988  273.5672  0.0462455   FALSE   FALSE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     175 128.0198 0.3707691  154.4012  0.0197664   FALSE   FALSE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4     231 216.9513 0.3714030 -224.6412 -0.0487362    TRUE   FALSE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5      43 234.9614 0.3725722 -164.4909 -0.0386490    TRUE   FALSE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6     145 244.9475 0.3726993 -214.2316 -0.0524755    TRUE   FALSE     TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   pass_amd target_hit pass_target  keep</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1     TRUE      FALSE        TRUE FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2     TRUE      FALSE        TRUE FALSE</span>

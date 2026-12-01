@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">MetaboCensoR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.6.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.0</span>
       </span>
     </div>
 
@@ -117,16 +117,16 @@
 <dd><p>Upper relative mass defect (RMD) limit in ppm. Keep values less than or equal to this limit when rmd_max_enable = TRUE and the "rmd" filter is selected. Default: <code>2000</code>.</p></dd>
 
 <dt><code>amd_min_enable</code></dt>
-<dd><p>Enable the lower absolute mass defect (AMD) limit, peak_amd_min, when the "amd" peak filter is selected. FALSE disables this bound only. Default: <code>TRUE</code>.</p></dd>
+<dd><p>Enable the lower signed mass defect (AMD) limit, peak_amd_min, when the "amd" peak filter is selected. FALSE disables this bound only. Default: <code>TRUE</code>.</p></dd>
 
 <dt><code>amd_max_enable</code></dt>
-<dd><p>Enable the upper absolute mass defect (AMD) limit, peak_amd_max, when the "amd" peak filter is selected. FALSE disables this bound only. Default: <code>TRUE</code>.</p></dd>
+<dd><p>Enable the upper signed mass defect (AMD) limit, peak_amd_max, when the "amd" peak filter is selected. FALSE disables this bound only. Default: <code>TRUE</code>.</p></dd>
 
 <dt><code>peak_amd_min</code></dt>
-<dd><p>Lower absolute mass defect (AMD) limit in Da. Keep values greater than or equal to this limit when amd_min_enable = TRUE and the "amd" filter is selected. Default: <code>0</code>.</p></dd>
+<dd><p>Lower signed mass defect (AMD) limit in Da. Keep values greater than or equal to this limit when amd_min_enable = TRUE and the "amd" filter is selected. Default: <code>-0.5</code>.</p></dd>
 
 <dt><code>peak_amd_max</code></dt>
-<dd><p>Upper absolute mass defect (AMD) limit in Da. Keep values less than or equal to this limit when amd_max_enable = TRUE and the "amd" filter is selected. Default: <code>0.5</code>.</p></dd>
+<dd><p>Upper signed mass defect (AMD) limit in Da. Keep values less than or equal to this limit when amd_max_enable = TRUE and the "amd" filter is selected. Default: <code>0.5</code>.</p></dd>
 
 <dt><code>target_peak_action</code></dt>
 <dd><p>Action for features matching a target by both m/z and retention time: "remove" discards matches; "keep" retains only matches. Used when the "target" peak filter is selected. Default: <code>remove</code>.</p></dd>
@@ -210,7 +210,7 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $peak_amd_min</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $peak_amd_max</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.5</span>

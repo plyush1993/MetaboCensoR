@@ -17,7 +17,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">MetaboCensoR</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.6.0</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">1.7.0</span>
       </span>
     </div>
 
@@ -96,10 +96,10 @@
 <dd><p>Find candidate isotope/dimer-pattern mass shifts within retention-time and Pearson-correlation thresholds. Connected families retain their highest-mean-intensity feature.</p></dd>
 
 <dt>adducts</dt>
-<dd><p>Convert candidate ion forms to neutral-mass intervals and connect compatible features within retention-time and correlation tolerances. Optional strict retention-time control limits family-wide RT spread. By default, each family retains its highest mean intensity feature. Optionally prefer selected ion forms within a specified percentage of the family's highest mean intensity. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify.</p></dd>
+<dd><p>Convert candidate ion forms to neutral-mass intervals and connect compatible features within retention-time and correlation tolerances. Optional strict retention-time control limits family-wide RT spread. Optional neutral-mass consistency checking repeatedly selects the largest connected subset compatible with a shared neutral mass, excludes its members from further selection, and continues with remaining features. Ties are resolved by mean correlation across unique pairs, then by the highest mean feature intensity. Unassigned features are retained. Representative selection is applied separately to each selected family. By default, each family retains its highest mean intensity feature. Optionally prefer selected ion forms within a specified percentage of the family's highest mean intensity. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify.</p></dd>
 
 <dt>neutral_losses</dt>
-<dd><p>Find correlated, coeluting pairs separated by a listed neutral-loss mass. Remove the lower-m/z member of accepted pairs.</p></dd>
+<dd><p>Find RT-proximate pairs, match their m/z differences to listed neutral-loss masses, then calculate correlation once per unique matched pair. Remove the lower-m/z member of accepted pairs.</p></dd>
 
 <dt>isf</dt>
 <dd><p>Find correlated, coeluting lower-m/z candidate fragments, optionally constrained by fragment-to-precursor intensity ratio. With MS2 checking enabled, require the candidate fragment mass in a matching precursor spectrum above the relative-intensity threshold. A match in any eligible spectrum for that precursor is sufficient. Remove accepted lower-m/z fragments.</p></dd>
@@ -114,13 +114,13 @@
 </dl><p>Pearson correlations and mean intensities are computed across all sample columns in the input object. The MS step does not select samples by group label. Each subfilter receives the features remaining after the preceding subfilter.</p>
 <p>Adduct tables require <code>Name</code>, <code>Charge</code>, <code>Mult</code>, and <code>Mass</code>; optional <code>Ion_mode</code> selects positive or negative entries. Neutral mass is calculated as <code>(mz - Mass) * abs(Charge) / Mult</code>. If required adduct columns are missing, a warning is issued and built-in definitions are used.</p>
 <p>Neutral-loss tables require <code>Accurate Mass</code> and <code>Neutral Loss</code>. Optional <code>Pos</code> and <code>Neg</code> columns restrict definitions by polarity; <code>Formula</code> and <code>substructure or compound class</code> provide extra annotations.</p>
-<p>Use <code>isf_ms2_check2 = FALSE</code> explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See <code><a href="mc_ms_parameters.html">mc_ms_parameters()</a></code> for all tolerances and switches.</p>
+<p>Use <code>isf_ms2_check = FALSE</code> explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See <code><a href="mc_ms_parameters.html">mc_ms_parameters()</a></code> for all tolerances and switches.</p>
 <p>Each filtering stage can be used once per result object. To change its settings, start again from the object saved before that stage. Separate stages may be called in any order; each receives only the features retained so far.</p>
     </div>
     <div id="value">
     <h2>Value</h2>
     <p>The updated result with retained <code>table</code>, <code>removed_ids$ms</code>, and updated <code>counts</code>. <code>ms$counts</code> reports sequential removal counts by subfilter; <code>ms$isf_status</code> records ISF processing status.</p>
-<p><code>annot_tbls</code> contains <code>iso_table</code>, <code>add_table</code>, <code>nl_table</code>, <code>isf_table</code>, <code>mis_table</code>, and <code>ring_table</code>. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature.</p>
+<p><code>annot_tbls</code> contains <code>iso_table</code>, <code>add_table</code>, <code>nl_table</code>, <code>isf_table</code>, <code>mis_table</code>, and <code>ring_table</code>. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature. With neutral-mass consistency enabled, <code>add_table</code> also reports the selected family's <code>neutral_mass</code>; features left unassigned are marked <code>"kept (outside selected NM family)"</code>.</p>
 <p><code>merge_map</code> records mispicked-feature merges when produced. Spectra are not stored in the result; keep the supplied Spectra object for later export.</p>
     </div>
     <div id="see-also">
@@ -159,14 +159,14 @@
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/download.file.html" class="external-link">download.file</a></span><span class="op">(</span><span class="va">mgf_url</span>, <span class="va">mgf_file</span>, mode <span class="op">=</span> <span class="st">"wb"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">spectra</span> <span class="op">&lt;-</span> <span class="fu"><a href="mc_read_mgf.html">mc_read_mgf</a></span><span class="op">(</span><span class="va">mgf_file</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">ms_options</span> <span class="op">&lt;-</span> <span class="fu"><a href="mc_ms_parameters.html">mc_ms_parameters</a></span><span class="op">(</span></span></span>
-<span class="r-in"><span>  iso_rt2 <span class="op">=</span> <span class="fl">0.01</span>, iso_cor2 <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
-<span class="r-in"><span>  iso_tol_type2 <span class="op">=</span> <span class="st">"da"</span>, iso_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
-<span class="r-in"><span>  add_rt2 <span class="op">=</span> <span class="fl">0.005</span>, add_cor2 <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
-<span class="r-in"><span>  add_tol_type2 <span class="op">=</span> <span class="st">"da"</span>, add_mz_tol2 <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
-<span class="r-in"><span>  add_pol2 <span class="op">=</span> <span class="st">"positive"</span>,</span></span>
-<span class="r-in"><span>  isf_rt2 <span class="op">=</span> <span class="fl">0.01</span>, isf_cor2 <span class="op">=</span> <span class="fl">0.95</span>,</span></span>
-<span class="r-in"><span>  isf_ms2_check2 <span class="op">=</span> <span class="cn">TRUE</span>, isf_mgf_id_field <span class="op">=</span> <span class="st">"acquisitionNum"</span>,</span></span>
-<span class="r-in"><span>  isf_ms2_mz_tol2 <span class="op">=</span> <span class="fl">0.01</span>, isf_ms2_rel2 <span class="op">=</span> <span class="fl">1</span></span></span>
+<span class="r-in"><span>  iso_rt <span class="op">=</span> <span class="fl">0.01</span>, iso_cor <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
+<span class="r-in"><span>  iso_tol_type <span class="op">=</span> <span class="st">"da"</span>, iso_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
+<span class="r-in"><span>  add_rt <span class="op">=</span> <span class="fl">0.005</span>, add_cor <span class="op">=</span> <span class="fl">0.80</span>,</span></span>
+<span class="r-in"><span>  add_tol_type <span class="op">=</span> <span class="st">"da"</span>, add_mz_tol <span class="op">=</span> <span class="fl">0.005</span>,</span></span>
+<span class="r-in"><span>  add_pol <span class="op">=</span> <span class="st">"positive"</span>,</span></span>
+<span class="r-in"><span>  isf_rt <span class="op">=</span> <span class="fl">0.01</span>, isf_cor <span class="op">=</span> <span class="fl">0.95</span>,</span></span>
+<span class="r-in"><span>  isf_ms2_check <span class="op">=</span> <span class="cn">TRUE</span>, isf_mgf_id_field <span class="op">=</span> <span class="st">"acquisitionNum"</span>,</span></span>
+<span class="r-in"><span>  isf_ms2_mz_tol <span class="op">=</span> <span class="fl">0.01</span>, isf_ms2_rel <span class="op">=</span> <span class="fl">1</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">after_ms</span> <span class="op">&lt;-</span> <span class="fu">mc_filter_ms</span><span class="op">(</span></span></span>
 <span class="r-in"><span>  <span class="va">after_blank</span>, filters <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"isotopes"</span>, <span class="st">"adducts"</span>, <span class="st">"isf"</span><span class="op">)</span>,</span></span>
