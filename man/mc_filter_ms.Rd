@@ -18,8 +18,8 @@ mc_filter_ms(x, filters = NULL, parameters = mc_ms_parameters(),
 \details{Filters run in this order, irrespective of their order in \code{filters}:
 \describe{
 \item{isotopes}{Find candidate isotope/dimer-pattern mass shifts within retention-time and Pearson-correlation thresholds. Connected families retain their highest-mean-intensity feature.}
-\item{adducts}{Convert candidate ion forms to neutral-mass intervals and connect compatible features within retention-time and correlation tolerances. Optional strict retention-time control limits family-wide RT spread. By default, each family retains its highest mean intensity feature. Optionally prefer selected ion forms within a specified percentage of the family's highest mean intensity. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify.}
-\item{neutral_losses}{Find correlated, coeluting pairs separated by a listed neutral-loss mass. Remove the lower-m/z member of accepted pairs.}
+\item{adducts}{Convert candidate ion forms to neutral-mass intervals and connect compatible features within retention-time and correlation tolerances. Optional strict retention-time control limits family-wide RT spread. Optional neutral-mass consistency checking repeatedly selects the largest connected subset compatible with a shared neutral mass, excludes its members from further selection, and continues with remaining features. Ties are resolved by mean correlation across unique pairs, then by the highest mean feature intensity. Unassigned features are retained. Representative selection is applied separately to each selected family. By default, each family retains its highest mean intensity feature. Optionally prefer selected ion forms within a specified percentage of the family's highest mean intensity. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify.}
+\item{neutral_losses}{Find RT-proximate pairs, match their m/z differences to listed neutral-loss masses, then calculate correlation once per unique matched pair. Remove the lower-m/z member of accepted pairs.}
 \item{isf}{Find correlated, coeluting lower-m/z candidate fragments, optionally constrained by fragment-to-precursor intensity ratio. With MS2 checking enabled, require the candidate fragment mass in a matching precursor spectrum above the relative-intensity threshold. A match in any eligible spectrum for that precursor is sufficient. Remove accepted lower-m/z fragments.}
 \item{mispicked}{Group nearly coincident, correlated features. Keep the highest-mean-intensity representative and sum family intensities into it for each sample.}
 \item{ringing}{Identify lower-intensity, correlated signals near a sufficiently intense anchor, subject to m/z, RT, and intensity-ratio limits; remove accepted artifacts.}
@@ -31,12 +31,12 @@ Adduct tables require \code{Name}, \code{Charge}, \code{Mult}, and \code{Mass}; 
 
 Neutral-loss tables require \code{Accurate Mass} and \code{Neutral Loss}. Optional \code{Pos} and \code{Neg} columns restrict definitions by polarity; \code{Formula} and \code{substructure or compound class} provide extra annotations.
 
-Use \code{isf_ms2_check2 = FALSE} explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See \code{mc_ms_parameters()} for all tolerances and switches.
+Use \code{isf_ms2_check = FALSE} explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See \code{mc_ms_parameters()} for all tolerances and switches.
 
 Each filtering stage can be used once per result object. To change its settings, start again from the object saved before that stage. Separate stages may be called in any order; each receives only the features retained so far.}
 \value{The updated result with retained \code{table}, \code{removed_ids$ms}, and updated \code{counts}. \code{ms$counts} reports sequential removal counts by subfilter; \code{ms$isf_status} records ISF processing status.
 
-\code{annot_tbls} contains \code{iso_table}, \code{add_table}, \code{nl_table}, \code{isf_table}, \code{mis_table}, and \code{ring_table}. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature.
+\code{annot_tbls} contains \code{iso_table}, \code{add_table}, \code{nl_table}, \code{isf_table}, \code{mis_table}, and \code{ring_table}. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature. With neutral-mass consistency enabled, \code{add_table} also reports the selected family's \code{neutral_mass}; features left unassigned are marked \code{"kept (outside selected NM family)"}.
 
 \code{merge_map} records mispicked-feature merges when produced. Spectra are not stored in the result; keep the supplied Spectra object for later export.}
 \seealso{\code{\link{mc_ms_parameters}}, \code{\link{mc_read_mgf}}, \code{\link{mc_plot_ms}}, \code{\link{mc_export}}}
@@ -70,14 +70,14 @@ mgf_file <- tempfile(fileext = ".mgf")
 download.file(mgf_url, mgf_file, mode = "wb")
 spectra <- mc_read_mgf(mgf_file)
 ms_options <- mc_ms_parameters(
-  iso_rt2 = 0.01, iso_cor2 = 0.80,
-  iso_tol_type2 = "da", iso_mz_tol2 = 0.005,
-  add_rt2 = 0.005, add_cor2 = 0.80,
-  add_tol_type2 = "da", add_mz_tol2 = 0.005,
-  add_pol2 = "positive",
-  isf_rt2 = 0.01, isf_cor2 = 0.95,
-  isf_ms2_check2 = TRUE, isf_mgf_id_field = "acquisitionNum",
-  isf_ms2_mz_tol2 = 0.01, isf_ms2_rel2 = 1
+  iso_rt = 0.01, iso_cor = 0.80,
+  iso_tol_type = "da", iso_mz_tol = 0.005,
+  add_rt = 0.005, add_cor = 0.80,
+  add_tol_type = "da", add_mz_tol = 0.005,
+  add_pol = "positive",
+  isf_rt = 0.01, isf_cor = 0.95,
+  isf_ms2_check = TRUE, isf_mgf_id_field = "acquisitionNum",
+  isf_ms2_mz_tol = 0.01, isf_ms2_rel = 1
 )
 after_ms <- mc_filter_ms(
   after_blank, filters = c("isotopes", "adducts", "isf"),

@@ -43,14 +43,14 @@ mgf_file <- tempfile(fileext = ".mgf")
 download.file(mgf_url, mgf_file, mode = "wb")
 spectra <- mc_read_mgf(mgf_file)
 ms_options <- mc_ms_parameters(
-  iso_rt2 = 0.01, iso_cor2 = 0.80,
-  iso_tol_type2 = "da", iso_mz_tol2 = 0.005,
-  add_rt2 = 0.005, add_cor2 = 0.80,
-  add_tol_type2 = "da", add_mz_tol2 = 0.005,
-  add_pol2 = "positive",
-  isf_rt2 = 0.01, isf_cor2 = 0.95,
-  isf_ms2_check2 = TRUE, isf_mgf_id_field = "acquisitionNum",
-  isf_ms2_mz_tol2 = 0.01, isf_ms2_rel2 = 1
+  iso_rt = 0.01, iso_cor = 0.80,
+  iso_tol_type = "da", iso_mz_tol = 0.005,
+  add_rt = 0.005, add_cor = 0.80,
+  add_tol_type = "da", add_mz_tol = 0.005,
+  add_pol = "positive",
+  isf_rt = 0.01, isf_cor = 0.95,
+  isf_ms2_check = TRUE, isf_mgf_id_field = "acquisitionNum",
+  isf_ms2_mz_tol = 0.01, isf_ms2_rel = 1
 )
 after_run <- mc_run(
   imported,

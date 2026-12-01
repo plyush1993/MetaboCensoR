@@ -16,7 +16,7 @@ mc_filter_peak(x, filters = NULL, parameters = mc_peak_parameters(),
 }
 \details{All selected filters must pass. Minimum and maximum bounds are inclusive and enabled independently. Nonfinite property values fail an active bound.
 
-Nominal mass is \code{floor(mz + 0.5)}. Relative mass defect (RMD) is \code{1e6 * (mz - nominal_mass) / mz}, in ppm; absolute mass defect (AMD) is \code{abs(mz - nominal_mass)}, in Da. These calculations use the observed m/z, not a reconstructed neutral mass.
+Nominal mass is \code{floor(mz + 0.5)}. Relative mass defect (RMD) is \code{1e6 * (mz - nominal_mass) / mz}, in ppm; AMD is the signed mass defect \code{mz - nominal_mass}, in Da, and can be negative. No absolute-value transformation is applied. These calculations use the observed m/z, not a reconstructed neutral mass.
 
 Target matching requires both m/z and RT to fall within their tolerances. \code{target_peak_action = "remove"} removes matches; \code{"keep"} retains only matches. Nonfinite target rows are discarded. An empty usable target list does not filter features; a nonempty keep-only list with no matches raises an error.
 

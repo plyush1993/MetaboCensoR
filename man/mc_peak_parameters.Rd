@@ -25,10 +25,10 @@ mc_peak_parameters(...)
 \item{\code{rmd_max_enable}}{Enable the upper relative mass defect (RMD) limit, peak_rmd_max, when the "rmd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
 \item{\code{peak_rmd_min}}{Lower relative mass defect (RMD) limit in ppm. Keep values greater than or equal to this limit when rmd_min_enable = TRUE and the "rmd" filter is selected. Default: \code{-2000}.}
 \item{\code{peak_rmd_max}}{Upper relative mass defect (RMD) limit in ppm. Keep values less than or equal to this limit when rmd_max_enable = TRUE and the "rmd" filter is selected. Default: \code{2000}.}
-\item{\code{amd_min_enable}}{Enable the lower absolute mass defect (AMD) limit, peak_amd_min, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
-\item{\code{amd_max_enable}}{Enable the upper absolute mass defect (AMD) limit, peak_amd_max, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
-\item{\code{peak_amd_min}}{Lower absolute mass defect (AMD) limit in Da. Keep values greater than or equal to this limit when amd_min_enable = TRUE and the "amd" filter is selected. Default: \code{0}.}
-\item{\code{peak_amd_max}}{Upper absolute mass defect (AMD) limit in Da. Keep values less than or equal to this limit when amd_max_enable = TRUE and the "amd" filter is selected. Default: \code{0.5}.}
+\item{\code{amd_min_enable}}{Enable the lower signed mass defect (AMD) limit, peak_amd_min, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
+\item{\code{amd_max_enable}}{Enable the upper signed mass defect (AMD) limit, peak_amd_max, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
+\item{\code{peak_amd_min}}{Lower signed mass defect (AMD) limit in Da. Keep values greater than or equal to this limit when amd_min_enable = TRUE and the "amd" filter is selected. Default: \code{-0.5}.}
+\item{\code{peak_amd_max}}{Upper signed mass defect (AMD) limit in Da. Keep values less than or equal to this limit when amd_max_enable = TRUE and the "amd" filter is selected. Default: \code{0.5}.}
 \item{\code{target_peak_action}}{Action for features matching a target by both m/z and retention time: "remove" discards matches; "keep" retains only matches. Used when the "target" peak filter is selected. Default: \code{remove}.}
 \item{\code{target_mz_tol_type}}{Mass-tolerance unit for target matching: "da" uses target_mz_tol_da; "ppm" uses target_mz_tol_ppm. Default: \code{da}.}
 \item{\code{target_mz_tol_da}}{Absolute m/z tolerance in Da for matching features to targets. Used only when target_mz_tol_type = "da". Default: \code{0.005}.}
