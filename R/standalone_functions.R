@@ -41,10 +41,10 @@
     if (!grepl("peak_(rmd|amd)_", nm) && v < 0) stop(nm, " must be non-negative.")
     if (grepl("_cor2$", nm) && v > 1) stop(nm, " must be <= 1.")
   }
-  for (nm in intersect(c("iso_zmax2", "iso_n2", "iso_nd2"), names(defaults)))
+  for (nm in intersect(c("iso_zmax", "iso_n", "iso_nd"), names(defaults)))
     if (defaults[[nm]] < 1 || defaults[[nm]] != as.integer(defaults[[nm]])) stop(nm, " must be a positive integer.")
-  if ("ring_ratio2" %in% names(defaults) && defaults$ring_ratio2 < 1) stop("ring_ratio2 must be >= 1.")
-  if ("isf_ms2_rel2" %in% names(defaults) && defaults$isf_ms2_rel2 > 100) stop("isf_ms2_rel2 must be <= 100.")
+  if ("ring_ratio" %in% names(defaults) && defaults$ring_ratio < 1) stop("ring_ratio must be >= 1.")
+  if ("isf_ms2_rel" %in% names(defaults) && defaults$isf_ms2_rel > 100) stop("isf_ms2_rel must be <= 100.")
   defaults
 }
 
@@ -176,72 +176,73 @@ mc_labels_from_csv <- function(path, sample_names) {
 #' @details Pass the returned list to \code{mc_filter_ms(parameters = ...)}. Merely creating the list does not change any analysis. All RT tolerances are in minutes. Da and ppm tolerances are alternatives selected separately for each subfilter. Explicit filter names in \code{mc_filter_ms()} override the enable flags.
 #'
 #' \describe{
-#' \item{\code{enable_iso2}}{Enable isotope filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "isotopes" to select isotope filtering explicitly. Default: \code{TRUE}.}
-#' \item{\code{iso_cor2}}{Minimum Pearson correlation between the sample-intensity profiles of a candidate isotope and its parent feature. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
-#' \item{\code{iso_rt2}}{Maximum retention-time difference, in minutes, between a candidate isotope and its parent feature. Default: \code{0.01}.}
-#' \item{\code{iso_tol_type2}}{Mass-tolerance unit for isotope matching: "da" uses iso_mz_tol2; "ppm" uses iso_ppm2. Only the selected tolerance is used. Default: \code{da}.}
-#' \item{\code{iso_mz_tol2}}{Absolute mass tolerance in Da for isotope matching. Used only when iso_tol_type2 = "da". Default: \code{0.005}.}
-#' \item{\code{iso_ppm2}}{Relative mass tolerance in ppm for isotope matching. Used only when iso_tol_type2 = "ppm". Default: \code{10}.}
-#' \item{\code{iso_zmax2}}{Maximum charge state searched for isotope relationships. For example, 3 searches charge states 1, 2 and 3. Default: \code{3}.}
-#' \item{\code{iso_n2}}{Maximum isotope order k searched. Expected isotope spacing is 1.00336 * k / z Da, for orders 1 through iso_n2 and charges 1 through iso_zmax2. Default: \code{1}.}
-#' \item{\code{iso_nd2}}{Number of additional dimer-pattern isotope shifts searched: 1.00336 * (j + 0.5) Da for j from 1 through iso_nd2. Default: \code{3}.}
-#' \item{\code{enable_add2}}{Enable adduct filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "adducts" to select adduct filtering explicitly. Default: \code{TRUE}.}
-#' \item{\code{add_pol2}}{Ionization polarity used to select adduct definitions: "positive" or "negative". Set nl_pol2 separately if neutral-loss filtering is also used. Default: \code{positive}.}
-#' \item{\code{add_cor2}}{Minimum Pearson correlation between the sample-intensity profiles of features proposed to belong to the same adduct family. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
-#' \item{\code{add_rt2}}{Maximum retention-time difference, in minutes, between features proposed to belong to the same adduct family. Default: \code{0.005}.}
-#' \item{\code{add_tol_type2}}{Mass-tolerance unit for adduct matching: "da" uses add_mz_tol2; "ppm" uses add_ppm2. Only the selected tolerance is used. Default: \code{da}.}
-#' \item{\code{add_mz_tol2}}{Absolute mass tolerance in Da for adduct matching. Used only when add_tol_type2 = "da". Default: \code{0.005}.}
-#' \item{\code{add_ppm2}}{Relative mass tolerance in ppm for adduct matching. Used only when add_tol_type2 = "ppm". Default: \code{10}.}
-#' \item{\code{add_min_nm2}}{Minimum candidate neutral mass in Da for adduct annotation. Candidate neutral masses must be strictly greater than this threshold. Default: \code{50}.}
-#' \item{\code{add_strict_rt2}}{If TRUE, restrict the total retention-time spread of an adduct family to add_rt2 minutes, in addition to pairwise matching. Default: \code{TRUE}.}
-#' \item{\code{add_prefer2}}{Prefer selected ion forms when choosing adduct-family representatives. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify. Default: \code{FALSE}.}
-#' \item{\code{add_preferred2}}{Character vector of preferred ion names, matching the adduct definitions exactly. Default: \code{NULL}, using \code{"M+H"} for positive polarity or \code{"M-H"} for negative polarity. For example, \code{c("M+H", "M+Na")} prefers features with at least one assignment matching either ion form, without priority ordering.}
-#' \item{\code{add_prefer_pct2}}{Maximum intensity decrease (\%) from the family's highest mean intensity for a preferred representative. Default: 10; range: 0--100.}
-#' \item{\code{enable_nl2}}{Enable neutral-loss filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "neutral_losses" to select neutral-loss filtering explicitly. Default: \code{FALSE}.}
-#' \item{\code{nl_pol2}}{Ionization polarity used to select neutral-loss definitions: "positive" or "negative". Set add_pol2 separately if adduct filtering is also used. Default: \code{positive}.}
-#' \item{\code{nl_cor2}}{Minimum Pearson correlation between the sample-intensity profiles of features proposed to differ by a listed neutral loss. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.95}.}
-#' \item{\code{nl_rt2}}{Maximum retention-time difference, in minutes, between features proposed to differ by a listed neutral loss. Default: \code{0.002}.}
-#' \item{\code{nl_tol_type2}}{Mass-tolerance unit for neutral-loss matching: "da" uses nl_mz_tol2; "ppm" uses nl_ppm2. Only the selected tolerance is used. Default: \code{da}.}
-#' \item{\code{nl_mz_tol2}}{Absolute mass tolerance in Da for neutral-loss matching. Used only when nl_tol_type2 = "da". Default: \code{0.005}.}
-#' \item{\code{nl_ppm2}}{Relative mass tolerance in ppm for neutral-loss matching. Used only when nl_tol_type2 = "ppm". Default: \code{10}.}
-#' \item{\code{enable_isf2}}{Enable in-source fragment filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "isf" to select in-source fragment filtering explicitly. Default: \code{FALSE}.}
-#' \item{\code{isf_cor2}}{Minimum Pearson correlation between the sample-intensity profiles of a candidate in-source fragment and its precursor feature. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.95}.}
-#' \item{\code{isf_rt2}}{Maximum retention-time difference, in minutes, between a candidate in-source fragment and its precursor feature. Default: \code{0.01}.}
-#' \item{\code{isf_control_int2}}{If TRUE, require the mean fragment/precursor intensity ratio to fall between isf_ratio_min2 and isf_ratio_max2. If FALSE, omit this intensity-ratio condition. Default: \code{TRUE}.}
-#' \item{\code{isf_ratio_min2}}{Lower allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int2 = TRUE. Default: \code{0.001}.}
-#' \item{\code{isf_ratio_max2}}{Upper allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int2 = TRUE. Default: \code{2.5}.}
-#' \item{\code{isf_ms2_check2}}{If TRUE, require the candidate fragment m/z in an eligible MS2 spectrum of the precursor; supply spectra to mc_filter_ms(). Support in any eligible spectrum is sufficient. FALSE uses MS1 evidence only. Default: \code{TRUE}.}
-#' \item{\code{isf_ms2_rel2}}{Minimum intensity of a supporting MS2 peak, expressed as a percentage of that spectrum's base peak. For example, 1 means 1 percent. Used when isf_ms2_check2 = TRUE. Default: \code{1}.}
-#' \item{\code{isf_ms2_mz_tol2}}{Absolute tolerance in Da between the candidate in-source fragment m/z and a supporting MS2 peak. Used when isf_ms2_check2 = TRUE. Default: \code{0.01}.}
+#' \item{\code{enable_iso}}{Enable isotope filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "isotopes" to select isotope filtering explicitly. Default: \code{TRUE}.}
+#' \item{\code{iso_cor}}{Minimum Pearson correlation between the sample-intensity profiles of a candidate isotope and its parent feature. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
+#' \item{\code{iso_rt}}{Maximum retention-time difference, in minutes, between a candidate isotope and its parent feature. Default: \code{0.01}.}
+#' \item{\code{iso_tol_type}}{Mass-tolerance unit for isotope matching: "da" uses iso_mz_tol; "ppm" uses iso_ppm. Only the selected tolerance is used. Default: \code{da}.}
+#' \item{\code{iso_mz_tol}}{Absolute mass tolerance in Da for isotope matching. Used only when iso_tol_type = "da". Default: \code{0.005}.}
+#' \item{\code{iso_ppm}}{Relative mass tolerance in ppm for isotope matching. Used only when iso_tol_type = "ppm". Default: \code{10}.}
+#' \item{\code{iso_zmax}}{Maximum charge state searched for isotope relationships. For example, 3 searches charge states 1, 2 and 3. Default: \code{3}.}
+#' \item{\code{iso_n}}{Maximum isotope order k searched. Expected isotope spacing is 1.00336 * k / z Da, for orders 1 through iso_n and charges 1 through iso_zmax. Default: \code{1}.}
+#' \item{\code{iso_nd}}{Number of additional dimer-pattern isotope shifts searched: 1.00336 * (j + 0.5) Da for j from 1 through iso_nd. Default: \code{3}.}
+#' \item{\code{enable_add}}{Enable adduct filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "adducts" to select adduct filtering explicitly. Default: \code{TRUE}.}
+#' \item{\code{add_pol}}{Ionization polarity used to select adduct definitions: "positive" or "negative". Set nl_pol separately if neutral-loss filtering is also used. Default: \code{positive}.}
+#' \item{\code{add_cor}}{Minimum Pearson correlation between the sample-intensity profiles of features proposed to belong to the same adduct family. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
+#' \item{\code{add_rt}}{Maximum retention-time difference, in minutes, between features proposed to belong to the same adduct family. Default: \code{0.005}.}
+#' \item{\code{add_tol_type}}{Mass-tolerance unit for adduct matching: "da" uses add_mz_tol; "ppm" uses add_ppm. Only the selected tolerance is used. Default: \code{da}.}
+#' \item{\code{add_mz_tol}}{Absolute mass tolerance in Da for adduct matching. Used only when add_tol_type = "da". Default: \code{0.005}.}
+#' \item{\code{add_ppm}}{Relative mass tolerance in ppm for adduct matching. Used only when add_tol_type = "ppm". Default: \code{10}.}
+#' \item{\code{add_min_nm}}{Minimum candidate neutral mass in Da for adduct annotation. Candidate neutral masses must be strictly greater than this threshold. Default: \code{50}.}
+#' \item{\code{add_strict_rt}}{If TRUE, restrict the total retention-time spread of an adduct family to add_rt minutes, in addition to pairwise matching. Default: \code{TRUE}.}
+#' \item{\code{add_consistent_nm}}{If TRUE, after correlation filtering and optional strict RT splitting, repeatedly select the largest connected subset whose accepted adduct assignments share a neutral-mass interval. Ties are resolved by mean correlation across unique feature pairs, then by the highest mean feature intensity. Assign each selected subset to a separate family and exclude its members from further selection. Retain unassigned features. Representative selection, including Preferred ions when enabled, follows family selection. Default: \code{FALSE}.}
+#' \item{\code{add_prefer}}{Prefer selected ion forms when choosing adduct-family representatives. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify. Default: \code{FALSE}.}
+#' \item{\code{add_preferred}}{Character vector of preferred ion names, matching the adduct definitions exactly. Default: \code{NULL}, using \code{"M+H"} for positive polarity or \code{"M-H"} for negative polarity. For example, \code{c("M+H", "M+Na")} prefers features with at least one assignment matching either ion form, without priority ordering.}
+#' \item{\code{add_prefer_pct}}{Maximum intensity decrease (\%) from the family's highest mean intensity for a preferred representative. Default: 10; range: 0--100.}
+#' \item{\code{enable_nl}}{Enable neutral-loss filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "neutral_losses" to select neutral-loss filtering explicitly. Default: \code{FALSE}.}
+#' \item{\code{nl_pol}}{Ionization polarity used to select neutral-loss definitions: "positive" or "negative". Set add_pol separately if adduct filtering is also used. Default: \code{positive}.}
+#' \item{\code{nl_cor}}{Minimum Pearson correlation between the sample-intensity profiles of features proposed to differ by a listed neutral loss. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.95}.}
+#' \item{\code{nl_rt}}{Maximum retention-time difference, in minutes, between features proposed to differ by a listed neutral loss. Default: \code{0.002}.}
+#' \item{\code{nl_tol_type}}{Mass-tolerance unit for neutral-loss matching: "da" uses nl_mz_tol; "ppm" uses nl_ppm. Only the selected tolerance is used. Default: \code{da}.}
+#' \item{\code{nl_mz_tol}}{Absolute mass tolerance in Da for neutral-loss matching. Used only when nl_tol_type = "da". Default: \code{0.005}.}
+#' \item{\code{nl_ppm}}{Relative mass tolerance in ppm for neutral-loss matching. Used only when nl_tol_type = "ppm". Default: \code{10}.}
+#' \item{\code{enable_isf}}{Enable in-source fragment filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "isf" to select in-source fragment filtering explicitly. Default: \code{FALSE}.}
+#' \item{\code{isf_cor}}{Minimum Pearson correlation between the sample-intensity profiles of a candidate in-source fragment and its precursor feature. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.95}.}
+#' \item{\code{isf_rt}}{Maximum retention-time difference, in minutes, between a candidate in-source fragment and its precursor feature. Default: \code{0.01}.}
+#' \item{\code{isf_control_int}}{If TRUE, require the mean fragment/precursor intensity ratio to fall between isf_ratio_min and isf_ratio_max. If FALSE, omit this intensity-ratio condition. Default: \code{TRUE}.}
+#' \item{\code{isf_ratio_min}}{Lower allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int = TRUE. Default: \code{0.001}.}
+#' \item{\code{isf_ratio_max}}{Upper allowed ratio of mean candidate fragment intensity to mean precursor intensity. Used when isf_control_int = TRUE. Default: \code{2.5}.}
+#' \item{\code{isf_ms2_check}}{If TRUE, require the candidate fragment m/z in an eligible MS2 spectrum of the precursor; supply spectra to mc_filter_ms(). Support in any eligible spectrum is sufficient. FALSE uses MS1 evidence only. Default: \code{TRUE}.}
+#' \item{\code{isf_ms2_rel}}{Minimum intensity of a supporting MS2 peak, expressed as a percentage of that spectrum's base peak. For example, 1 means 1 percent. Used when isf_ms2_check = TRUE. Default: \code{1}.}
+#' \item{\code{isf_ms2_mz_tol}}{Absolute tolerance in Da between the candidate in-source fragment m/z and a supporting MS2 peak. Used when isf_ms2_check = TRUE. Default: \code{0.01}.}
 #' \item{\code{isf_mgf_id_field}}{Spectrum metadata field used to match MGF spectra to precursor feature IDs for in-source fragment checking; typically "acquisitionNum". Default: \code{acquisitionNum}.}
-#' \item{\code{enable_mis2}}{Enable mispicked-ion filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "mispicked" to select mispicked-ion filtering explicitly. Default: \code{FALSE}.}
-#' \item{\code{mis_cor2}}{Minimum Pearson correlation between the sample-intensity profiles of features proposed to be duplicate peak detections. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
-#' \item{\code{mis_rt2}}{Maximum retention-time difference, in minutes, between features proposed to be duplicate peak detections. Default: \code{0.002}.}
-#' \item{\code{mis_tol_type2}}{Mass-tolerance unit for mispicked-ion matching: "da" uses mis_mz_tol2; "ppm" uses mis_ppm2. Only the selected tolerance is used. Default: \code{ppm}.}
-#' \item{\code{mis_mz_tol2}}{Absolute mass tolerance in Da for mispicked-ion matching. Used only when mis_tol_type2 = "da". Default: \code{0.005}.}
-#' \item{\code{mis_ppm2}}{Relative mass tolerance in ppm for mispicked-ion matching. Used only when mis_tol_type2 = "ppm". Default: \code{10}.}
-#' \item{\code{enable_ring2}}{Enable ringing/saturated-ion filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "ringing" to select ringing/saturated-ion filtering explicitly. Default: \code{FALSE}.}
-#' \item{\code{ring_cor2}}{Minimum Pearson correlation between the sample-intensity profiles of a candidate ringing artifact and its high-intensity anchor. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
-#' \item{\code{ring_rt2}}{Maximum retention-time difference, in minutes, between a candidate ringing artifact and its high-intensity anchor. Default: \code{0.05}.}
-#' \item{\code{ring_tol_type2}}{Mass-tolerance unit for ringing/saturated-ion matching: "da" uses ring_mz_tol2; "ppm" uses ring_ppm2. Only the selected tolerance is used. Default: \code{da}.}
-#' \item{\code{ring_mz_tol2}}{Absolute mass tolerance in Da for ringing/saturated-ion matching. Used only when ring_tol_type2 = "da". Default: \code{0.95}.}
-#' \item{\code{ring_ppm2}}{Relative mass tolerance in ppm for ringing/saturated-ion matching. Used only when ring_tol_type2 = "ppm". Default: \code{500}.}
-#' \item{\code{ring_min_anch2}}{Minimum mean sample intensity for a feature to act as the high-intensity anchor in ringing/saturated-ion filtering. Default: \code{1e+05}.}
-#' \item{\code{ring_ratio2}}{Minimum ratio of anchor mean intensity to candidate artifact mean intensity in ringing/saturated-ion filtering. For example, 10 requires the anchor to be at least ten times as intense; must be at least 1. Default: \code{10}.}
-#' \item{\code{ring_bidirectional2}}{If TRUE, search for ringing artifacts below and above the anchor m/z. If FALSE, search only above the anchor m/z. Default: \code{FALSE}.}
+#' \item{\code{enable_mis}}{Enable mispicked-ion filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "mispicked" to select mispicked-ion filtering explicitly. Default: \code{FALSE}.}
+#' \item{\code{mis_cor}}{Minimum Pearson correlation between the sample-intensity profiles of features proposed to be duplicate peak detections. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
+#' \item{\code{mis_rt}}{Maximum retention-time difference, in minutes, between features proposed to be duplicate peak detections. Default: \code{0.002}.}
+#' \item{\code{mis_tol_type}}{Mass-tolerance unit for mispicked-ion matching: "da" uses mis_mz_tol; "ppm" uses mis_ppm. Only the selected tolerance is used. Default: \code{ppm}.}
+#' \item{\code{mis_mz_tol}}{Absolute mass tolerance in Da for mispicked-ion matching. Used only when mis_tol_type = "da". Default: \code{0.005}.}
+#' \item{\code{mis_ppm}}{Relative mass tolerance in ppm for mispicked-ion matching. Used only when mis_tol_type = "ppm". Default: \code{10}.}
+#' \item{\code{enable_ring}}{Enable ringing/saturated-ion filtering when mc_filter_ms(filters = NULL). An explicit filters vector overrides this flag; use "ringing" to select ringing/saturated-ion filtering explicitly. Default: \code{FALSE}.}
+#' \item{\code{ring_cor}}{Minimum Pearson correlation between the sample-intensity profiles of a candidate ringing artifact and its high-intensity anchor. Values range from 0 to 1; higher cutoffs require more similar profiles. Default: \code{0.8}.}
+#' \item{\code{ring_rt}}{Maximum retention-time difference, in minutes, between a candidate ringing artifact and its high-intensity anchor. Default: \code{0.05}.}
+#' \item{\code{ring_tol_type}}{Mass-tolerance unit for ringing/saturated-ion matching: "da" uses ring_mz_tol; "ppm" uses ring_ppm. Only the selected tolerance is used. Default: \code{da}.}
+#' \item{\code{ring_mz_tol}}{Absolute mass tolerance in Da for ringing/saturated-ion matching. Used only when ring_tol_type = "da". Default: \code{0.95}.}
+#' \item{\code{ring_ppm}}{Relative mass tolerance in ppm for ringing/saturated-ion matching. Used only when ring_tol_type = "ppm". Default: \code{500}.}
+#' \item{\code{ring_min_anch}}{Minimum mean sample intensity for a feature to act as the high-intensity anchor in ringing/saturated-ion filtering. Default: \code{1e+05}.}
+#' \item{\code{ring_ratio}}{Minimum ratio of anchor mean intensity to candidate artifact mean intensity in ringing/saturated-ion filtering. For example, 10 requires the anchor to be at least ten times as intense; must be at least 1. Default: \code{10}.}
+#' \item{\code{ring_bidirectional}}{If TRUE, search for ringing artifacts below and above the anchor m/z. If FALSE, search only above the anchor m/z. Default: \code{FALSE}.}
 #' }
 #' @return A named list containing every MS parameter, including unchanged defaults.
 #' @seealso \code{\link{mc_filter_ms}}, \code{\link{mc_read_mgf}}
 #' @examples
 #' ms_options <- mc_ms_parameters(
-#'   iso_rt2 = 0.01, iso_cor2 = 0.80,
-#'   iso_tol_type2 = "da", iso_mz_tol2 = 0.005,
-#'   add_rt2 = 0.005, add_cor2 = 0.80,
-#'   add_tol_type2 = "da", add_mz_tol2 = 0.005,
-#'   add_pol2 = "positive",
-#'   isf_rt2 = 0.01, isf_cor2 = 0.95,
-#'   isf_ms2_check2 = TRUE, isf_ms2_mz_tol2 = 0.01,
-#'   isf_ms2_rel2 = 1, isf_mgf_id_field = "acquisitionNum"
+#'   iso_rt = 0.01, iso_cor = 0.80,
+#'   iso_tol_type = "da", iso_mz_tol = 0.005,
+#'   add_rt = 0.005, add_cor = 0.80,
+#'   add_tol_type = "da", add_mz_tol = 0.005,
+#'   add_pol = "positive",
+#'   isf_rt = 0.01, isf_cor = 0.95,
+#'   isf_ms2_check = TRUE, isf_ms2_mz_tol = 0.01,
+#'   isf_ms2_rel = 1, isf_mgf_id_field = "acquisitionNum"
 #' )
 #' ms_options
 #' # Supply with: mc_filter_ms(imported, parameters = ms_options, ...)
@@ -249,21 +250,21 @@ mc_labels_from_csv <- function(path, sample_names) {
 #' @export
 mc_ms_parameters <- function(...) {
   defaults <- list(
-    enable_iso2 = TRUE, iso_cor2 = .80, iso_rt2 = .01, iso_tol_type2 = "da",
-    iso_mz_tol2 = .005, iso_ppm2 = 10, iso_zmax2 = 3, iso_n2 = 1, iso_nd2 = 3,
-    enable_add2 = TRUE, add_pol2 = "positive", add_cor2 = .80, add_rt2 = .005,
-    add_tol_type2 = "da", add_mz_tol2 = .005, add_ppm2 = 10, add_min_nm2 = 50,
-    add_strict_rt2 = TRUE, add_prefer2 = FALSE, add_preferred2 = NULL, add_prefer_pct2 = 10,
-    enable_nl2 = FALSE, nl_pol2 = "positive", nl_cor2 = .95, nl_rt2 = .002,
-    nl_tol_type2 = "da", nl_mz_tol2 = .005, nl_ppm2 = 10,
-    enable_isf2 = FALSE, isf_cor2 = .95, isf_rt2 = .01, isf_control_int2 = TRUE,
-    isf_ratio_min2 = .001, isf_ratio_max2 = 2.5, isf_ms2_check2 = TRUE,
-    isf_ms2_rel2 = 1, isf_ms2_mz_tol2 = .01, isf_mgf_id_field = "acquisitionNum",
-    enable_mis2 = FALSE, mis_cor2 = .80, mis_rt2 = .002, mis_tol_type2 = "ppm",
-    mis_mz_tol2 = .005, mis_ppm2 = 10,
-    enable_ring2 = FALSE, ring_cor2 = .80, ring_rt2 = .05, ring_tol_type2 = "da",
-    ring_mz_tol2 = .95, ring_ppm2 = 500, ring_min_anch2 = 1e5, ring_ratio2 = 10,
-    ring_bidirectional2 = FALSE)
+    enable_iso = TRUE, iso_cor = .80, iso_rt = .01, iso_tol_type = "da",
+    iso_mz_tol = .005, iso_ppm = 10, iso_zmax = 3, iso_n = 1, iso_nd = 3,
+    enable_add = TRUE, add_pol = "positive", add_cor = .80, add_rt = .005,
+    add_tol_type = "da", add_mz_tol = .005, add_ppm = 10, add_min_nm = 50,
+    add_strict_rt = TRUE, add_consistent_nm = FALSE, add_prefer = FALSE, add_preferred = NULL, add_prefer_pct = 10,
+    enable_nl = FALSE, nl_pol = "positive", nl_cor = .95, nl_rt = .002,
+    nl_tol_type = "da", nl_mz_tol = .005, nl_ppm = 10,
+    enable_isf = FALSE, isf_cor = .95, isf_rt = .01, isf_control_int = TRUE,
+    isf_ratio_min = .001, isf_ratio_max = 2.5, isf_ms2_check = TRUE,
+    isf_ms2_rel = 1, isf_ms2_mz_tol = .01, isf_mgf_id_field = "acquisitionNum",
+    enable_mis = FALSE, mis_cor = .80, mis_rt = .002, mis_tol_type = "ppm",
+    mis_mz_tol = .005, mis_ppm = 10,
+    enable_ring = FALSE, ring_cor = .80, ring_rt = .05, ring_tol_type = "da",
+    ring_mz_tol = .95, ring_ppm = 500, ring_min_anch = 1e5, ring_ratio = 10,
+    ring_bidirectional = FALSE)
   .mcs_override(defaults, list(...))
 }
 
@@ -288,10 +289,10 @@ mc_ms_parameters <- function(...) {
 #' \item{\code{rmd_max_enable}}{Enable the upper relative mass defect (RMD) limit, peak_rmd_max, when the "rmd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
 #' \item{\code{peak_rmd_min}}{Lower relative mass defect (RMD) limit in ppm. Keep values greater than or equal to this limit when rmd_min_enable = TRUE and the "rmd" filter is selected. Default: \code{-2000}.}
 #' \item{\code{peak_rmd_max}}{Upper relative mass defect (RMD) limit in ppm. Keep values less than or equal to this limit when rmd_max_enable = TRUE and the "rmd" filter is selected. Default: \code{2000}.}
-#' \item{\code{amd_min_enable}}{Enable the lower absolute mass defect (AMD) limit, peak_amd_min, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
-#' \item{\code{amd_max_enable}}{Enable the upper absolute mass defect (AMD) limit, peak_amd_max, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
-#' \item{\code{peak_amd_min}}{Lower absolute mass defect (AMD) limit in Da. Keep values greater than or equal to this limit when amd_min_enable = TRUE and the "amd" filter is selected. Default: \code{0}.}
-#' \item{\code{peak_amd_max}}{Upper absolute mass defect (AMD) limit in Da. Keep values less than or equal to this limit when amd_max_enable = TRUE and the "amd" filter is selected. Default: \code{0.5}.}
+#' \item{\code{amd_min_enable}}{Enable the lower signed mass defect (AMD) limit, peak_amd_min, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
+#' \item{\code{amd_max_enable}}{Enable the upper signed mass defect (AMD) limit, peak_amd_max, when the "amd" peak filter is selected. FALSE disables this bound only. Default: \code{TRUE}.}
+#' \item{\code{peak_amd_min}}{Lower signed mass defect (AMD) limit in Da. Keep values greater than or equal to this limit when amd_min_enable = TRUE and the "amd" filter is selected. Default: \code{-0.5}.}
+#' \item{\code{peak_amd_max}}{Upper signed mass defect (AMD) limit in Da. Keep values less than or equal to this limit when amd_max_enable = TRUE and the "amd" filter is selected. Default: \code{0.5}.}
 #' \item{\code{target_peak_action}}{Action for features matching a target by both m/z and retention time: "remove" discards matches; "keep" retains only matches. Used when the "target" peak filter is selected. Default: \code{remove}.}
 #' \item{\code{target_mz_tol_type}}{Mass-tolerance unit for target matching: "da" uses target_mz_tol_da; "ppm" uses target_mz_tol_ppm. Default: \code{da}.}
 #' \item{\code{target_mz_tol_da}}{Absolute m/z tolerance in Da for matching features to targets. Used only when target_mz_tol_type = "da". Default: \code{0.005}.}
@@ -316,7 +317,7 @@ mc_peak_parameters <- function(...) {
     mz_min_enable = TRUE, mz_max_enable = FALSE, peak_mz_min = 200, peak_mz_max = 1500,
     rt_min_enable = TRUE, rt_max_enable = FALSE, peak_rt_min = 1, peak_rt_max = 30,
     rmd_min_enable = TRUE, rmd_max_enable = TRUE, peak_rmd_min = -2000, peak_rmd_max = 2000,
-    amd_min_enable = TRUE, amd_max_enable = TRUE, peak_amd_min = 0, peak_amd_max = .5,
+    amd_min_enable = TRUE, amd_max_enable = TRUE, peak_amd_min = -0.5, peak_amd_max = .5,
     target_peak_action = "remove", target_mz_tol_type = "da", target_mz_tol_da = .005,
     target_mz_tol_ppm = 10, target_rt_tol = .05), list(...))
 }
@@ -712,14 +713,14 @@ mc_filter_qc <- function(x,filters=character(),mode=c("group_any","group_every",
 #' download.file(mgf_url, mgf_file, mode = "wb")
 #' spectra <- mc_read_mgf(mgf_file)
 #' ms_options <- mc_ms_parameters(
-#'   iso_rt2 = 0.01, iso_cor2 = 0.80,
-#'   iso_tol_type2 = "da", iso_mz_tol2 = 0.005,
-#'   add_rt2 = 0.005, add_cor2 = 0.80,
-#'   add_tol_type2 = "da", add_mz_tol2 = 0.005,
-#'   add_pol2 = "positive",
-#'   isf_rt2 = 0.01, isf_cor2 = 0.95,
-#'   isf_ms2_check2 = TRUE, isf_mgf_id_field = "acquisitionNum",
-#'   isf_ms2_mz_tol2 = 0.01, isf_ms2_rel2 = 1
+#'   iso_rt = 0.01, iso_cor = 0.80,
+#'   iso_tol_type = "da", iso_mz_tol = 0.005,
+#'   add_rt = 0.005, add_cor = 0.80,
+#'   add_tol_type = "da", add_mz_tol = 0.005,
+#'   add_pol = "positive",
+#'   isf_rt = 0.01, isf_cor = 0.95,
+#'   isf_ms2_check = TRUE, isf_mgf_id_field = "acquisitionNum",
+#'   isf_ms2_mz_tol = 0.01, isf_ms2_rel = 1
 #' )
 #' after_ms <- mc_filter_ms(
 #'   after_blank, filters = c("isotopes", "adducts", "isf"),
@@ -794,14 +795,14 @@ mc_export <- function(x,csv=NULL,mgf=NULL,mgf_file=NULL,id_field="acquisitionNum
 #' download.file(mgf_url, mgf_file, mode = "wb")
 #' spectra <- mc_read_mgf(mgf_file)
 #' ms_options <- mc_ms_parameters(
-#'   iso_rt2 = 0.01, iso_cor2 = 0.80,
-#'   iso_tol_type2 = "da", iso_mz_tol2 = 0.005,
-#'   add_rt2 = 0.005, add_cor2 = 0.80,
-#'   add_tol_type2 = "da", add_mz_tol2 = 0.005,
-#'   add_pol2 = "positive",
-#'   isf_rt2 = 0.01, isf_cor2 = 0.95,
-#'   isf_ms2_check2 = TRUE, isf_mgf_id_field = "acquisitionNum",
-#'   isf_ms2_mz_tol2 = 0.01, isf_ms2_rel2 = 1
+#'   iso_rt = 0.01, iso_cor = 0.80,
+#'   iso_tol_type = "da", iso_mz_tol = 0.005,
+#'   add_rt = 0.005, add_cor = 0.80,
+#'   add_tol_type = "da", add_mz_tol = 0.005,
+#'   add_pol = "positive",
+#'   isf_rt = 0.01, isf_cor = 0.95,
+#'   isf_ms2_check = TRUE, isf_mgf_id_field = "acquisitionNum",
+#'   isf_ms2_mz_tol = 0.01, isf_ms2_rel = 1
 #' )
 #' after_run <- mc_run(
 #'   imported,
@@ -1126,8 +1127,8 @@ mc_prepare <- function(data, type = c("mzmine", "generic", "xcms", "msdial"),
 #' @details Filters run in this order, irrespective of their order in \code{filters}:
 #' \describe{
 #' \item{isotopes}{Find candidate isotope/dimer-pattern mass shifts within retention-time and Pearson-correlation thresholds. Connected families retain their highest-mean-intensity feature.}
-#' \item{adducts}{Convert candidate ion forms to neutral-mass intervals and connect compatible features within retention-time and correlation tolerances. Optional strict retention-time control limits family-wide RT spread. By default, each family retains its highest mean intensity feature. Optionally prefer selected ion forms within a specified percentage of the family's highest mean intensity. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify.}
-#' \item{neutral_losses}{Find correlated, coeluting pairs separated by a listed neutral-loss mass. Remove the lower-m/z member of accepted pairs.}
+#' \item{adducts}{Convert candidate ion forms to neutral-mass intervals and connect compatible features within retention-time and correlation tolerances. Optional strict retention-time control limits family-wide RT spread. Optional neutral-mass consistency checking repeatedly selects the largest connected subset compatible with a shared neutral mass, excludes its members from further selection, and continues with remaining features. Ties are resolved by mean correlation across unique pairs, then by the highest mean feature intensity. Unassigned features are retained. Representative selection is applied separately to each selected family. By default, each family retains its highest mean intensity feature. Optionally prefer selected ion forms within a specified percentage of the family's highest mean intensity. Retain the most intense qualifying preferred feature, or the most intense feature overall if none qualify.}
+#' \item{neutral_losses}{Find RT-proximate pairs, match their m/z differences to listed neutral-loss masses, then calculate correlation once per unique matched pair. Remove the lower-m/z member of accepted pairs.}
 #' \item{isf}{Find correlated, coeluting lower-m/z candidate fragments, optionally constrained by fragment-to-precursor intensity ratio. With MS2 checking enabled, require the candidate fragment mass in a matching precursor spectrum above the relative-intensity threshold. A match in any eligible spectrum for that precursor is sufficient. Remove accepted lower-m/z fragments.}
 #' \item{mispicked}{Group nearly coincident, correlated features. Keep the highest-mean-intensity representative and sum family intensities into it for each sample.}
 #' \item{ringing}{Identify lower-intensity, correlated signals near a sufficiently intense anchor, subject to m/z, RT, and intensity-ratio limits; remove accepted artifacts.}
@@ -1139,12 +1140,12 @@ mc_prepare <- function(data, type = c("mzmine", "generic", "xcms", "msdial"),
 #'
 #' Neutral-loss tables require \code{Accurate Mass} and \code{Neutral Loss}. Optional \code{Pos} and \code{Neg} columns restrict definitions by polarity; \code{Formula} and \code{substructure or compound class} provide extra annotations.
 #'
-#' Use \code{isf_ms2_check2 = FALSE} explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See \code{mc_ms_parameters()} for all tolerances and switches.
+#' Use \code{isf_ms2_check = FALSE} explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See \code{mc_ms_parameters()} for all tolerances and switches.
 #'
 #' Each filtering stage can be used once per result object. To change its settings, start again from the object saved before that stage. Separate stages may be called in any order; each receives only the features retained so far.
 #' @return The updated result with retained \code{table}, \code{removed_ids$ms}, and updated \code{counts}. \code{ms$counts} reports sequential removal counts by subfilter; \code{ms$isf_status} records ISF processing status.
 #'
-#' \code{annot_tbls} contains \code{iso_table}, \code{add_table}, \code{nl_table}, \code{isf_table}, \code{mis_table}, and \code{ring_table}. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature.
+#' \code{annot_tbls} contains \code{iso_table}, \code{add_table}, \code{nl_table}, \code{isf_table}, \code{mis_table}, and \code{ring_table}. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature. With neutral-mass consistency enabled, \code{add_table} also reports the selected family's \code{neutral_mass}; features left unassigned are marked \code{"kept (outside selected NM family)"}.
 #'
 #' \code{merge_map} records mispicked-feature merges when produced. Spectra are not stored in the result; keep the supplied Spectra object for later export.
 #' @seealso \code{\link{mc_ms_parameters}}, \code{\link{mc_read_mgf}}, \code{\link{mc_plot_ms}}, \code{\link{mc_export}}
@@ -1178,14 +1179,14 @@ mc_prepare <- function(data, type = c("mzmine", "generic", "xcms", "msdial"),
 #' download.file(mgf_url, mgf_file, mode = "wb")
 #' spectra <- mc_read_mgf(mgf_file)
 #' ms_options <- mc_ms_parameters(
-#'   iso_rt2 = 0.01, iso_cor2 = 0.80,
-#'   iso_tol_type2 = "da", iso_mz_tol2 = 0.005,
-#'   add_rt2 = 0.005, add_cor2 = 0.80,
-#'   add_tol_type2 = "da", add_mz_tol2 = 0.005,
-#'   add_pol2 = "positive",
-#'   isf_rt2 = 0.01, isf_cor2 = 0.95,
-#'   isf_ms2_check2 = TRUE, isf_mgf_id_field = "acquisitionNum",
-#'   isf_ms2_mz_tol2 = 0.01, isf_ms2_rel2 = 1
+#'   iso_rt = 0.01, iso_cor = 0.80,
+#'   iso_tol_type = "da", iso_mz_tol = 0.005,
+#'   add_rt = 0.005, add_cor = 0.80,
+#'   add_tol_type = "da", add_mz_tol = 0.005,
+#'   add_pol = "positive",
+#'   isf_rt = 0.01, isf_cor = 0.95,
+#'   isf_ms2_check = TRUE, isf_mgf_id_field = "acquisitionNum",
+#'   isf_ms2_mz_tol = 0.01, isf_ms2_rel = 1
 #' )
 #' after_ms <- mc_filter_ms(
 #'   after_blank, filters = c("isotopes", "adducts", "isf"),
@@ -1202,14 +1203,14 @@ mc_filter_ms <- function(x, filters = NULL, parameters = mc_ms_parameters(),
   mat <- .mcs_matrix(x)
   ft <- if(ncol(mat)) .mcs_core$build_feature_meta(x$table,x$mz_col,x$rt_col,mat) else data.frame()
   parameters <- do.call(mc_ms_parameters, parameters)
-  switches <- c(isotopes = "enable_iso2", adducts = "enable_add2",
-                 neutral_losses = "enable_nl2", isf = "enable_isf2",
-                 mispicked = "enable_mis2", ringing = "enable_ring2")
+  switches <- c(isotopes = "enable_iso", adducts = "enable_add",
+                 neutral_losses = "enable_nl", isf = "enable_isf",
+                 mispicked = "enable_mis", ringing = "enable_ring")
   if (!is.null(filters)) {
     if (any(!filters %in% names(switches))) stop("Unknown MS filter.")
     for (nm in names(switches)) parameters[[switches[[nm]]]] <- nm %in% filters
   }
-  if (isTRUE(parameters$enable_isf2) && isTRUE(parameters$isf_ms2_check2)) {
+  if (isTRUE(parameters$enable_isf) && isTRUE(parameters$isf_ms2_check)) {
     if (is.null(spectra) || !length(spectra)) stop("MS2-confirmed ISF requires spectra.")
     if (!parameters$isf_mgf_id_field %in% names(Spectra::spectraData(spectra)))
       stop("ISF spectrum ID field not found.")
@@ -1246,7 +1247,7 @@ mc_filter_ms <- function(x, filters = NULL, parameters = mc_ms_parameters(),
 #' @param target_text Optional comma-separated target rows as one string, with or without a header. These rows are combined with targets and duplicate m/z-RT pairs are removed.
 #' @details All selected filters must pass. Minimum and maximum bounds are inclusive and enabled independently. Nonfinite property values fail an active bound.
 #'
-#' Nominal mass is \code{floor(mz + 0.5)}. Relative mass defect (RMD) is \code{1e6 * (mz - nominal_mass) / mz}, in ppm; absolute mass defect (AMD) is \code{abs(mz - nominal_mass)}, in Da. These calculations use the observed m/z, not a reconstructed neutral mass.
+#' Nominal mass is \code{floor(mz + 0.5)}. Relative mass defect (RMD) is \code{1e6 * (mz - nominal_mass) / mz}, in ppm; AMD is the signed mass defect \code{mz - nominal_mass}, in Da, and can be negative. No absolute-value transformation is applied. These calculations use the observed m/z, not a reconstructed neutral mass.
 #'
 #' Target matching requires both m/z and RT to fall within their tolerances. \code{target_peak_action = "remove"} removes matches; \code{"keep"} retains only matches. Nonfinite target rows are discarded. An empty usable target list does not filter features; a nonempty keep-only list with no matches raises an error.
 #'

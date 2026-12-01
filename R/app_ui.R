@@ -499,7 +499,33 @@ shiny::fluidPage(
           tags$hr(),
           h3(class = "highlight", "Global parsing settings"),
           uiOutput("global_controls0"),
-          materialSwitch("limit_table_preview", "Limit table previews", FALSE, status = "danger"),
+                    div(
+            style = "display: flex; align-items: center; margin-bottom: 12px;",
+            div(
+              style = "margin-bottom: -15px;",
+              materialSwitch("limit_table_preview", "Limit table previews", FALSE, status = "danger")
+            ),
+            actionButton(
+              inputId = "btn_limit_preview",
+              label = "?",
+              class = "btn-primary btn-xs",
+              style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: -5px;"
+            ),
+            tags$style(HTML("
+              .tooltip-inner {
+                text-align: left;
+                font-size: 16px;
+                max-width: 550px;
+              }
+            ")),
+            bsTooltip(
+              id = "btn_limit_preview",
+              title = "<b>Limit table previews</b><br><br>Display only the first rows and columns of preview tables to reduce memory use and improve responsiveness with large datasets<br><br>Calculations and downloaded results still use the full data",
+              placement = "right",
+              trigger = "click",
+              options = list(container = "body", html = TRUE)
+            )
+          ),
           conditionalPanel(
             condition = "input.limit_table_preview",
             helpText("Performance mode: limited table previews. Calculations are unchanged.")
@@ -597,6 +623,7 @@ shiny::fluidPage(
         ),
 
 mainPanel(
+  uiOutput("upload_tab_error"),
   conditionalPanel(
     condition = "!output.sharedUploaded",
 
@@ -630,7 +657,7 @@ mainPanel(
         "
       ),
 
-      tags$img(
+       tags$img(
         src = "www/toc.png",
         alt = "MetaboCensoR workflow from raw LC-MS data to filtered features",
         style = "display: block; width: 700px; max-width: 100%; height: auto; margin: 16px auto;"
@@ -674,7 +701,6 @@ mainPanel(
   ),
 
   # Existing upload outputs
-  uiOutput("upload_tab_error"),
   uiOutput("quick_stats_ui"),
   uiOutput("shared_header"),
   DTOutput("shared_preview"),
@@ -991,7 +1017,7 @@ mainPanel(
 
             numericInput("iso_zmax2", "Max charge (z_max)", value = 3, min = 1, step = 1),
             numericInput("iso_n2",    "Max isotope order (n)", value = 1, min = 1, step = 1),
-            numericInput("iso_nd2",   "Dimer-series max n_d", value = 3, min = 1, step = 1)
+            numericInput("iso_nd2",   "Dimer-series max (n_d)", value = 3, min = 1, step = 1)
           ),
 
           tags$hr(),
@@ -1020,7 +1046,7 @@ mainPanel(
               ")),
               bsTooltip(
                 id = "btnla",
-                title = "<b>Enable adduct filtering</b><br><br>Define polarity and minimal neutral mass<br><br>Uses m/z and RT shifts + correlation threshold to detect adduct features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead<br><br>Note: By default employs built-in Adducts list (see details in About Tab)<br><br>Note: we recommend to enable `Strict RT split inside clusters` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph<br><br>Note: we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms",
+                title = "<b>Enable adduct filtering</b><br><br>Define polarity and minimal neutral mass<br><br>Uses m/z and RT shifts + correlation threshold to detect adduct features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead<br><br>Note: By default employs built-in Adducts list (see details in About Tab)<br><br>Note: we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph<br><br>Note: we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms<br><br>Note: enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved",
                 placement = "right",
                 trigger = "click",
                 options = list(container = "body", html = TRUE)
@@ -1046,7 +1072,72 @@ mainPanel(
               numericInput("add_ppm2", "m/z tolerance (ppm)", value = 10, min = 0, step = 0.5)
             ),
             numericInput("add_min_nm2", "Minimum neutral mass", value = 50, min = 0, step = 1),
-            prettyCheckbox("add_strict_rt2", "Strict RT split inside clusters", T, icon = icon("check"), status = "primary", animation = "jelly"),
+            div(
+                  style = "display: flex; align-items: center; margin-bottom: 12px;",
+                  div(
+                    style = "margin-bottom: -15px;",
+                    prettyCheckbox(
+                      "add_consistent_nm2",
+                      "Consistent neutral mass",
+                      value = FALSE,
+                      icon = icon("check"),
+                      status = "primary",
+                      animation = "jelly"
+                    )
+                  ),
+                  actionButton(
+                    "btn_add_consistent_nm",
+                    label = "?",
+                    class = "btn-primary btn-xs",
+                    style = paste0(
+                      "border-radius: 50%; width: 22px; height: 22px; ",
+                      "padding: 0; line-height: 1; font-size: 12px; margin-left: -5px;"
+                    )
+                  ),
+                  bsTooltip(
+                    id = "btn_add_consistent_nm",
+                    title = paste0(
+  "After correlation and optional strict RT filtering, repeatedly select ",
+  "the largest connected subset compatible with one shared neutral mass.<br><br>",
+  "Each selected subset becomes a separate family, and its members ",
+  "are excluded from further family selection. ",
+  "Ties are resolved by mean correlation across unique matched pairs, ",
+  "then by the highest mean feature intensity.<br><br>",
+  "One representative is retained per family using the existing ",
+  "representative-selection settings. Unassigned features remain retained."
+),
+                    placement = "right",
+                    trigger = "click",
+                    options = list(container = "body", html = TRUE)
+                  )
+                ),
+                        div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("add_strict_rt2", "Strict RT control", TRUE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_add_strict_rt",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_add_strict_rt",
+                title = "<b>Strict RT control</b><br><br>Split candidate adduct clusters into subgroups whose total RT span does not exceed the defined RT tolerance, and remove connections between these subgroups<br><br>This prevents chains of connected features from grouping ions whose overall RT difference exceeds the tolerance<br><br>Note: we recommend enabling this option",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            ),
             div(style = "display: flex; align-items: center; margin-bottom: 12px;",
             div(
               style = "margin-bottom: -15px;",
@@ -1184,7 +1275,7 @@ mainPanel(
               ")),
               bsTooltip(
                 id = "btnlf",
-                title = "<b>Enable in-source fragment filtering</b><br><br>Uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair<br><br>Note: we recommend to enable `Control intensity ratio` option, that check precursor / fragment intensity ratio<br><br>Note: we recommend, if possible, to enable `Require MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra",
+                title = "<b>Enable in-source fragment filtering</b><br><br>Uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair<br><br>Note: we recommend to enable `Control intensity ratio` option, that check precursor / fragment intensity ratio<br><br>Note: we recommend, if possible, to enable `MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra",
                 placement = "right",
                 trigger = "click",
                 options = list(container = "body", html = TRUE)
@@ -1194,7 +1285,33 @@ mainPanel(
             condition = "input.enable_isf2",
             numericInput("isf_cor2", HTML("Correlation &ge;"), value = 0.95, min = 0, max = 1, step = 0.01),
             numericInput("isf_rt2",  "rt tolerance (min)", value = 0.01, min = 0, step = 0.001),
-            prettyCheckbox("isf_control_int2", "Control intensity ratio", TRUE,icon = icon("check"), status = "primary", animation = "jelly"),
+                        div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("isf_control_int2", "Control intensity ratio", TRUE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_isf_control_int",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_isf_control_int",
+                title = "<b>Control intensity ratio</b><br><br>Accept candidate precursor/fragment pairs only when the fragment-to-precursor intensity ratio falls within the defined minimum and maximum limits<br><br>The higher-m/z feature is treated as the precursor and the lower-m/z feature as the fragment<br><br>When disabled, no intensity-ratio restriction is applied<br><br>Note: we recommend enabling this option",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            ),
             conditionalPanel(
               condition = "input.isf_control_int2",
               numericInput("isf_ratio_min2", HTML("frag/prec &ge;"), value = 0.001, min = 0, step = 0.001),
@@ -1204,7 +1321,7 @@ mainPanel(
                 style = "display:flex; align-items:center; margin-bottom:5px;",
                 div(style = "margin-bottom:-15px;",
                   prettyCheckbox(
-                    "isf_ms2_check2", "Require MS2 fragment match", TRUE,
+                    "isf_ms2_check2", "MS2 fragment match", TRUE,
                     icon = icon("check"), status = "primary", animation = "jelly")),
                 actionButton(
                   "btnisfms2", "?",
@@ -1223,7 +1340,7 @@ mainPanel(
                 title = paste0(
                   "<b>MS2-supported in-source fragment matching and filtering</b><br><br>",
                   "Upload the MGF file corresponding to the peak table, then specify the Feature ID field, m/z tolerance, and relative abundance threshold.<br><br>",
-                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in an MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br><br>",
+                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in at least one MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br><br>",
                   "<b>Important:</b> The <b>Feature ID</b> selected in the Upload tab must correspond to the values in the selected <b>MGF Feature ID field</b>."
                 ),
                 placement = "right",
@@ -1332,7 +1449,33 @@ mainPanel(
             ),
             numericInput("ring_min_anch2", "Min anchor intensity", value = 1e5, min = 0, step = 1000),
             numericInput("ring_ratio2", "Min fold difference (Anchor/Artifact)", value = 10, min = 1, step = 0.5),
-            prettyCheckbox("ring_bidirectional2", "Bidirectional search", FALSE, icon = icon("check"), status = "primary", animation = "jelly")
+                        div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("ring_bidirectional2", "Bidirectional search", FALSE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_ring_bidirectional",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_ring_bidirectional",
+                title = "<b>Bidirectional search</b><br><br>Search for lower-intensity ringing artifacts at both lower and higher m/z than the intense anchor ion<br><br>When disabled, only artifacts with higher m/z than the anchor ion are considered<br><br>Note: we recommend disabling this option unless artifacts are expected on both sides of the anchor ion",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            )
           ),
 
           tags$hr(),
@@ -1824,7 +1967,7 @@ mainPanel(
             fluidRow(
               column(6,
                 prettyCheckbox("amd_min_enable", HTML("AMD &ge; (Da)"), TRUE, icon = icon("check"), status = "primary", animation = "jelly"),
-                conditionalPanel("input.amd_min_enable", numericInput("peak_amd_min", label = NULL, value = 0.00, min = -1, max = 1, step = 0.001))
+                conditionalPanel("input.amd_min_enable", numericInput("peak_amd_min", label = NULL, value = -0.50, min = -1, max = 1, step = 0.001))
               ),
               column(6,
                 prettyCheckbox("amd_max_enable", HTML("AMD &le; (Da)"), TRUE, icon = icon("check"), status = "primary", animation = "jelly"),

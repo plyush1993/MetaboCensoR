@@ -54,7 +54,6 @@ format_final_table_as_input <- function(final_df_with_fid, type,
     rest <- setdiff(names(df), ord)
     df <- df[, c(ord, rest), drop = FALSE]
   }
-
   df
 }
 
@@ -132,7 +131,7 @@ calculate_RMD <- function(exact_mass) {
   md <- exact_mass - nominal_mass
   (1e6 * md) / exact_mass
 }
-calculate_AMD <- function(exact_mass, absolute = TRUE) {
+calculate_AMD <- function(exact_mass, absolute = FALSE) {
   exact_mass <- suppressWarnings(as.numeric(exact_mass))
   nominal_mass <- floor(exact_mass + 0.5)
   md <- exact_mass - nominal_mass
@@ -716,23 +715,58 @@ split_rt_strict <- function(rt, tol) {
 }
 
 make_rt_pairs <- function(pk, rt_tol) {
-  # pk: data.frame with Feature, mz, rt, intensity
-  pk <- pk[is.finite(pk$rt) & is.finite(pk$mz), , drop = FALSE]
-  if (nrow(pk) <= 1) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  o <- order(pk$rt)
-  pk <- pk[o, , drop = FALSE]
+  pk <- pk[
+    is.finite(pk$rt) & is.finite(pk$mz),
+    , drop = FALSE
+  ]
 
-  edges <- list()
+  empty <- tibble::tibble(
+    Feature1 = character(),
+    Feature2 = character()
+  )
+
   n <- nrow(pk)
-  for (i in 1:(n-1)) {
-    j <- i + 1L
-    while (j <= n && (pk$rt[j] - pk$rt[i]) <= rt_tol) {
-      edges[[length(edges)+1]] <- tibble::tibble(Feature1 = pk$Feature[i], Feature2 = pk$Feature[j])
+  if (n <= 1L) return(empty)
+
+  pk <- pk[order(pk$rt), , drop = FALSE]
+  rt <- pk$rt
+  feature <- pk$Feature
+
+  # Find the last matching position for each feature.
+  # The upper pointer moves forward through the sorted RT values.
+  last <- integer(n)
+  j <- 2L
+
+  for (i in seq_len(n - 1L)) {
+    if (j <= i) j <- i + 1L
+
+    while (j <= n && (rt[j] - rt[i]) <= rt_tol) {
       j <- j + 1L
     }
+
+    last[i] <- j - 1L
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  dplyr::bind_rows(edges)
+
+  last[n] <- n
+
+  counts <- pmax.int(last - seq_len(n), 0L)
+  starts <- which(counts > 0L)
+
+  if (!length(starts)) return(empty)
+
+  # Collect integer indices instead of creating one table per pair.
+  idx1 <- rep.int(starts, counts[starts])
+
+  idx2 <- unlist(
+    lapply(starts, function(i) seq.int(i + 1L, last[i])),
+    use.names = FALSE
+  )
+
+  # Construct the output table once.
+  tibble::tibble(
+    Feature1 = feature[idx1],
+    Feature2 = feature[idx2]
+  )
 }
 
 check_isf_pairs_ms2 <- function(pairs, sps, id_field,
@@ -906,34 +940,54 @@ make_mass_shift_edges <- function(pk, shifts, rt_tol, tol_fun) {
   pk <- pk[o, , drop = FALSE]
   max_shift <- max(shifts$delta_mz, na.rm = TRUE)
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  shift_idx <- integer(capacity)
+  delta <- numeric(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
   n <- nrow(pk)
   for (i in 1:(n-1)) {
     j <- i + 1L
-    while (j <= n && (pk$mz[j] - pk$mz[i]) <= (max_shift + tol_fun(mean(c(pk$mz[i], pk$mz[j]))))) {
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        dm <- pk$mz[j] - pk$mz[i]
+    while (j <= n && (mz[j] - mz[i]) <= (max_shift + tol_fun(mean(c(mz[i], mz[j]))))) {
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        dm <- mz[j] - mz[i]
         diffs <- abs(dm - shifts$delta_mz)
         w <- which.min(diffs)
         if (length(w) == 1) {
-          tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+          tol <- tol_fun(mean(c(mz[i], mz[j])))
           if (diffs[w] <= tol) {
-            edges[[length(edges)+1]] <- tibble::tibble(
-              Feature1 = pk$Feature[i],
-              Feature2 = pk$Feature[j],
-              shift    = shifts$name[w],
-              delta_mz = dm,
-              delta_mz_target = shifts$delta_mz[w]
-            )
+            used <- used + 1L
+            if (used > capacity) {
+              capacity <- capacity * 2L
+              length(from_idx) <- capacity
+              length(to_idx) <- capacity
+              length(shift_idx) <- capacity
+              length(delta) <- capacity
+            }
+            from_idx[used] <- i
+            to_idx[used] <- j
+            shift_idx[used] <- w
+            delta[used] <- dm
           }
         }
       }
       j <- j + 1L
     }
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character(), shift=character(),
+  if (used == 0L) return(tibble::tibble(Feature1=character(), Feature2=character(), shift=character(),
                                             delta_mz=numeric(), delta_mz_target=numeric()))
-  dplyr::bind_rows(edges)
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]],
+    shift = shifts$name[shift_idx[keep]],
+    delta_mz = delta[keep],
+    delta_mz_target = shifts$delta_mz[shift_idx[keep]]
+  )
 }
 
 collapse_components_keep_most_intense <- function(edges_df, pk, group_col = "group_id") {
@@ -1015,23 +1069,40 @@ make_mispicked_edges <- function(pk, rt_tol, tol_fun) {
   o <- order(pk$mz)
   pk <- pk[o, , drop = FALSE]
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
   n <- nrow(pk)
   for (i in 1:(n-1)) {
     j <- i + 1L
     while (j <= n) {
-      dm <- pk$mz[j] - pk$mz[i]
-      tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+      dm <- mz[j] - mz[i]
+      tol <- tol_fun(mean(c(mz[i], mz[j])))
       if (dm > tol) break
 
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        edges[[length(edges)+1]] <- tibble::tibble(Feature1 = pk$Feature[i], Feature2 = pk$Feature[j])
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        used <- used + 1L
+        if (used > capacity) {
+          capacity <- capacity * 2L
+          length(from_idx) <- capacity
+          length(to_idx) <- capacity
+        }
+        from_idx[used] <- i
+        to_idx[used] <- j
       }
       j <- j + 1L
     }
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  dplyr::bind_rows(edges)
+  if (used == 0L) return(tibble::tibble(Feature1=character(), Feature2=character()))
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]]
+  )
 }
 
 make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, bidirectional) {
@@ -1048,22 +1119,30 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
   o <- order(pk$mz)
   pk <- pk[o, , drop = FALSE]
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  delta <- numeric(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
+  intensity <- pk$intensity
   n <- nrow(pk)
 
   for (i in 1:(n - 1)) {
     j <- i + 1L
 
     while (j <= n) {
-      dm <- pk$mz[j] - pk$mz[i]
+      dm <- mz[j] - mz[i]
 
-      tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+      tol <- tol_fun(mean(c(mz[i], mz[j])))
 
       if (dm > tol) break
 
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        int_i <- pk$intensity[i]
-        int_j <- pk$intensity[j]
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        int_i <- intensity[i]
+        int_j <- intensity[j]
 
         if (bidirectional) {
           max_int <- max(int_i, int_j, na.rm = TRUE)
@@ -1076,17 +1155,27 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
               (max_int / min_int) >= max_ratio) {
 
             if (int_i >= int_j) {
-              edges[[length(edges) + 1]] <- tibble::tibble(
-                Feature1 = pk$Feature[i],
-                Feature2 = pk$Feature[j],
-                delta_mz = dm
-              )
+              used <- used + 1L
+              if (used > capacity) {
+                capacity <- capacity * 2L
+                length(from_idx) <- capacity
+                length(to_idx) <- capacity
+                length(delta) <- capacity
+              }
+              from_idx[used] <- i
+              to_idx[used] <- j
+              delta[used] <- dm
             } else {
-              edges[[length(edges) + 1]] <- tibble::tibble(
-                Feature1 = pk$Feature[j],
-                Feature2 = pk$Feature[i],
-                delta_mz = -dm
-              )
+              used <- used + 1L
+              if (used > capacity) {
+                capacity <- capacity * 2L
+                length(from_idx) <- capacity
+                length(to_idx) <- capacity
+                length(delta) <- capacity
+              }
+              from_idx[used] <- j
+              to_idx[used] <- i
+              delta[used] <- -dm
             }
           }
 
@@ -1100,11 +1189,16 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
               int_i >= min_anchor_int &&
               (int_i / int_j) >= max_ratio) {
 
-            edges[[length(edges) + 1]] <- tibble::tibble(
-              Feature1 = pk$Feature[i],
-              Feature2 = pk$Feature[j],
-              delta_mz = dm
-            )
+            used <- used + 1L
+            if (used > capacity) {
+              capacity <- capacity * 2L
+              length(from_idx) <- capacity
+              length(to_idx) <- capacity
+              length(delta) <- capacity
+            }
+            from_idx[used] <- i
+            to_idx[used] <- j
+            delta[used] <- dm
           }
         }
       }
@@ -1113,7 +1207,7 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
     }
   }
 
-  if (!length(edges)) {
+  if (used == 0L) {
     return(tibble::tibble(
       Feature1 = character(),
       Feature2 = character(),
@@ -1121,7 +1215,12 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
     ))
   }
 
-  dplyr::bind_rows(edges)
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]],
+    delta_mz = delta[keep]
+  )
 }
 
 apply_merge_map_to_matrix <- function(ds, merge_map) {
@@ -1281,6 +1380,193 @@ apply_merge_map_to_raw <- function(raw_df_fid, merge_map, sample_cols) {
     peak_id = unname(chosen),
     keep_rep = TRUE,
     stringsAsFactors = FALSE
+  )
+}
+
+select_consistent_nm <- function(edges, fam_map, peaks) {
+
+  empty_edges <- edges[0, , drop = FALSE]
+  empty_map <- fam_map[0, , drop = FALSE]
+  empty_map$neutral_mass <- numeric(0)
+
+  if (!nrow(edges) || !nrow(fam_map)) {
+    return(list(edges = empty_edges, fam_map = empty_map))
+  }
+
+  intensity <- setNames(
+    as.numeric(peaks$int),
+    as.character(peaks$peak_id)
+  )
+  intensity[!is.finite(intensity)] <- -Inf
+
+  feature_id <- setNames(
+    as.character(peaks$Feature),
+    as.character(peaks$peak_id)
+  )
+
+  # Assign edge rows to their original family once.
+  family_by_pid <- setNames(
+    as.character(fam_map$family_id), as.character(fam_map$peak_id)
+  )
+  edge_family <- unname(family_by_pid[as.character(edges$from)])
+  same_family <- !is.na(edge_family) &
+    edge_family == unname(family_by_pid[as.character(edges$to)])
+  edge_rows <- split(
+    which(same_family %in% TRUE), edge_family[same_family %in% TRUE]
+  )
+
+  edge_results <- map_results <- list()
+
+  for (family in sort(unique(as.character(fam_map$family_id)))) {
+
+    e <- edges[edge_rows[[family]], , drop = FALSE]
+
+    e <- e[
+      is.finite(e$nm_lo) &
+        is.finite(e$nm_hi) &
+        e$nm_lo <= e$nm_hi &
+        is.finite(e$r),
+      , drop = FALSE
+    ]
+
+    if (!nrow(e)) next
+
+    nm_family_number <- 0L
+
+    repeat {
+
+      if (!nrow(e)) break
+
+    # Cache vectors and integer graph endpoints for this iteration.
+    from <- as.character(e$from)
+    to <- as.character(e$to)
+    lo <- e$nm_lo
+    hi <- e$nm_hi
+    r_values <- e$r
+    pair_keys <- paste(pmin(from, to), pmax(from, to), sep = "|")
+    node_ids <- unique(c(from, to))
+    from_n <- match(from, node_ids)
+    to_n <- match(to, node_ids)
+
+    # Check interval boundaries and the regions between them.
+    # Together these cover every possible set of compatible edges.
+    bounds <- sort(unique(c(e$nm_lo, e$nm_hi)))
+
+    mids <- if (length(bounds) > 1L) {
+      head(bounds, -1L) + diff(bounds) / 2
+    } else {
+      numeric(0)
+    }
+
+    candidates <- sort(unique(c(bounds, mids)))
+    seen <- new.env(hash = TRUE, parent = emptyenv())
+    choices <- list()
+
+    for (mass in candidates) {
+
+      active <- which(lo <= mass & hi >= mass)
+      if (!length(active)) next
+
+      # Avoid evaluating the same edge set repeatedly.
+      signature <- paste(active, collapse = ",")
+
+      if (exists(signature, envir = seen, inherits = FALSE)) next
+      assign(signature, TRUE, envir = seen)
+
+      g <- igraph::graph_from_edgelist(
+        cbind(from_n[active], to_n[active]), directed = FALSE
+      )
+      membership <- igraph::components(g)$membership
+
+      for (node_numbers in split(seq_along(membership), membership)) {
+        if (length(node_numbers) < 2L) next
+        ids <- node_ids[node_numbers]
+        rows <- active[
+          membership[from_n[active]] == membership[node_numbers[1L]]
+        ]
+
+        # Count correlation once per unique feature pair.
+        pair_r <- r_values[rows][!duplicated(pair_keys[rows])]
+
+        choices[[length(choices) + 1L]] <- list(
+          ids = ids,
+          rows = rows,
+          mass = mass,
+          n = length(ids),
+          mean_r = mean(pair_r),
+          max_int = max(intensity[ids]),
+          key = paste(sort(feature_id[ids]), collapse = "|")
+        )
+      }
+    }
+
+    if (!length(choices)) break
+
+    ranking <- data.frame(
+      n = vapply(choices, function(x) x$n, integer(1)),
+      mean_r = vapply(choices, function(x) x$mean_r, numeric(1)),
+      max_int = vapply(choices, function(x) x$max_int, numeric(1)),
+      key = vapply(choices, function(x) x$key, character(1)),
+      mass = vapply(choices, function(x) x$mass, numeric(1))
+    )
+
+    winner <- order(
+      -ranking$n,
+      -ranking$mean_r,
+      -ranking$max_int,
+      ranking$key,
+      ranking$mass,
+      method = "radix"
+    )[1L]
+
+    best <- choices[[winner]]
+    selected_edges <- e[best$rows, , drop = FALSE]
+
+    # One compatible neutral mass within the shared interval.
+    common_mass <- max(selected_edges$nm_lo) +
+      (min(selected_edges$nm_hi) -
+         max(selected_edges$nm_lo)) / 2
+
+    selected_map <- fam_map[
+      fam_map$family_id == family &
+        fam_map$peak_id %in% best$ids,
+      , drop = FALSE
+    ]
+
+    nm_family_number <- nm_family_number + 1L
+
+    selected_map$family_id <- paste0(
+      family, "_NM", nm_family_number
+    )
+
+    selected_map$neutral_mass <- common_mass
+
+    edge_results[[length(edge_results) + 1L]] <- selected_edges
+    map_results[[length(map_results) + 1L]] <- selected_map
+
+    # Exclude all assigned members from further family selection.
+    # Their selected edges and family assignments are already stored.
+    e <- e[
+      !(e$from %in% best$ids) &
+        !(e$to %in% best$ids),
+      , drop = FALSE
+    ]
+
+  } # End repeat loop
+  } # End original-family loop
+
+  list(
+    edges = if (length(edge_results)) {
+      dplyr::bind_rows(edge_results)
+    } else {
+      empty_edges
+    },
+
+    fam_map = if (length(map_results)) {
+      dplyr::bind_rows(map_results)
+    } else {
+      empty_map
+    }
   )
 }
 
@@ -1920,6 +2206,7 @@ settings_registry <- list(
   add_ppm2 = settings_spec("numericInput", "ms", min = 0),
   add_min_nm2 = settings_spec("numericInput", "ms", min = 0),
   add_strict_rt2 = settings_spec("prettyCheckbox", "ms"),
+  add_consistent_nm2 = settings_spec("prettyCheckbox", "ms"),
   add_prefer2 = settings_spec("prettyCheckbox", "ms"),
   add_preferred2 = settings_spec("selectizeInput", "ms", multiple = TRUE),
   add_prefer_pct2 = settings_spec("numericInput", "ms", min = 0, max = 100),

@@ -232,7 +232,7 @@ calculate_RMD <- function(exact_mass) {
   (1e6 * md) / exact_mass
 }
 
-calculate_AMD <- function(exact_mass, absolute = TRUE) {
+calculate_AMD <- function(exact_mass, absolute = FALSE) {
   exact_mass <- suppressWarnings(as.numeric(exact_mass))
   nominal_mass <- floor(exact_mass + 0.5)
   md <- exact_mass - nominal_mass
@@ -783,23 +783,58 @@ split_rt_strict <- function(rt, tol) {
 }
 
 make_rt_pairs <- function(pk, rt_tol) {
-  # pk: data.frame with Feature, mz, rt, intensity
-  pk <- pk[is.finite(pk$rt) & is.finite(pk$mz), , drop = FALSE]
-  if (nrow(pk) <= 1) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  o <- order(pk$rt)
-  pk <- pk[o, , drop = FALSE]
+  pk <- pk[
+    is.finite(pk$rt) & is.finite(pk$mz),
+    , drop = FALSE
+  ]
 
-  edges <- list()
+  empty <- tibble::tibble(
+    Feature1 = character(),
+    Feature2 = character()
+  )
+
   n <- nrow(pk)
-  for (i in 1:(n-1)) {
-    j <- i + 1L
-    while (j <= n && (pk$rt[j] - pk$rt[i]) <= rt_tol) {
-      edges[[length(edges)+1]] <- tibble::tibble(Feature1 = pk$Feature[i], Feature2 = pk$Feature[j])
+  if (n <= 1L) return(empty)
+
+  pk <- pk[order(pk$rt), , drop = FALSE]
+  rt <- pk$rt
+  feature <- pk$Feature
+
+  # Find the last matching position for each feature.
+  # The upper pointer moves forward through the sorted RT values.
+  last <- integer(n)
+  j <- 2L
+
+  for (i in seq_len(n - 1L)) {
+    if (j <= i) j <- i + 1L
+
+    while (j <= n && (rt[j] - rt[i]) <= rt_tol) {
       j <- j + 1L
     }
+
+    last[i] <- j - 1L
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  dplyr::bind_rows(edges)
+
+  last[n] <- n
+
+  counts <- pmax.int(last - seq_len(n), 0L)
+  starts <- which(counts > 0L)
+
+  if (!length(starts)) return(empty)
+
+  # Collect integer indices instead of creating one table per pair.
+  idx1 <- rep.int(starts, counts[starts])
+
+  idx2 <- unlist(
+    lapply(starts, function(i) seq.int(i + 1L, last[i])),
+    use.names = FALSE
+  )
+
+  # Construct the output table once.
+  tibble::tibble(
+    Feature1 = feature[idx1],
+    Feature2 = feature[idx2]
+  )
 }
 
 check_isf_pairs_ms2 <- function(pairs, sps, id_field,
@@ -973,34 +1008,54 @@ make_mass_shift_edges <- function(pk, shifts, rt_tol, tol_fun) {
   pk <- pk[o, , drop = FALSE]
   max_shift <- max(shifts$delta_mz, na.rm = TRUE)
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  shift_idx <- integer(capacity)
+  delta <- numeric(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
   n <- nrow(pk)
   for (i in 1:(n-1)) {
     j <- i + 1L
-    while (j <= n && (pk$mz[j] - pk$mz[i]) <= (max_shift + tol_fun(mean(c(pk$mz[i], pk$mz[j]))))) {
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        dm <- pk$mz[j] - pk$mz[i]
+    while (j <= n && (mz[j] - mz[i]) <= (max_shift + tol_fun(mean(c(mz[i], mz[j]))))) {
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        dm <- mz[j] - mz[i]
         diffs <- abs(dm - shifts$delta_mz)
         w <- which.min(diffs)
         if (length(w) == 1) {
-          tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+          tol <- tol_fun(mean(c(mz[i], mz[j])))
           if (diffs[w] <= tol) {
-            edges[[length(edges)+1]] <- tibble::tibble(
-              Feature1 = pk$Feature[i],
-              Feature2 = pk$Feature[j],
-              shift    = shifts$name[w],
-              delta_mz = dm,
-              delta_mz_target = shifts$delta_mz[w]
-            )
+            used <- used + 1L
+            if (used > capacity) {
+              capacity <- capacity * 2L
+              length(from_idx) <- capacity
+              length(to_idx) <- capacity
+              length(shift_idx) <- capacity
+              length(delta) <- capacity
+            }
+            from_idx[used] <- i
+            to_idx[used] <- j
+            shift_idx[used] <- w
+            delta[used] <- dm
           }
         }
       }
       j <- j + 1L
     }
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character(), shift=character(),
+  if (used == 0L) return(tibble::tibble(Feature1=character(), Feature2=character(), shift=character(),
                                             delta_mz=numeric(), delta_mz_target=numeric()))
-  dplyr::bind_rows(edges)
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]],
+    shift = shifts$name[shift_idx[keep]],
+    delta_mz = delta[keep],
+    delta_mz_target = shifts$delta_mz[shift_idx[keep]]
+  )
 }
 
 collapse_components_keep_most_intense <- function(edges_df, pk, group_col = "group_id") {
@@ -1082,23 +1137,40 @@ make_mispicked_edges <- function(pk, rt_tol, tol_fun) {
   o <- order(pk$mz)
   pk <- pk[o, , drop = FALSE]
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
   n <- nrow(pk)
   for (i in 1:(n-1)) {
     j <- i + 1L
     while (j <= n) {
-      dm <- pk$mz[j] - pk$mz[i]
-      tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+      dm <- mz[j] - mz[i]
+      tol <- tol_fun(mean(c(mz[i], mz[j])))
       if (dm > tol) break
 
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        edges[[length(edges)+1]] <- tibble::tibble(Feature1 = pk$Feature[i], Feature2 = pk$Feature[j])
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        used <- used + 1L
+        if (used > capacity) {
+          capacity <- capacity * 2L
+          length(from_idx) <- capacity
+          length(to_idx) <- capacity
+        }
+        from_idx[used] <- i
+        to_idx[used] <- j
       }
       j <- j + 1L
     }
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  dplyr::bind_rows(edges)
+  if (used == 0L) return(tibble::tibble(Feature1=character(), Feature2=character()))
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]]
+  )
 }
 
 make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, bidirectional) {
@@ -1115,22 +1187,30 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
   o <- order(pk$mz)
   pk <- pk[o, , drop = FALSE]
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  delta <- numeric(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
+  intensity <- pk$intensity
   n <- nrow(pk)
 
   for (i in 1:(n - 1)) {
     j <- i + 1L
 
     while (j <= n) {
-      dm <- pk$mz[j] - pk$mz[i]
+      dm <- mz[j] - mz[i]
 
-      tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+      tol <- tol_fun(mean(c(mz[i], mz[j])))
 
       if (dm > tol) break
 
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        int_i <- pk$intensity[i]
-        int_j <- pk$intensity[j]
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        int_i <- intensity[i]
+        int_j <- intensity[j]
 
         if (bidirectional) {
           max_int <- max(int_i, int_j, na.rm = TRUE)
@@ -1143,17 +1223,27 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
               (max_int / min_int) >= max_ratio) {
 
             if (int_i >= int_j) {
-              edges[[length(edges) + 1]] <- tibble::tibble(
-                Feature1 = pk$Feature[i],
-                Feature2 = pk$Feature[j],
-                delta_mz = dm
-              )
+              used <- used + 1L
+              if (used > capacity) {
+                capacity <- capacity * 2L
+                length(from_idx) <- capacity
+                length(to_idx) <- capacity
+                length(delta) <- capacity
+              }
+              from_idx[used] <- i
+              to_idx[used] <- j
+              delta[used] <- dm
             } else {
-              edges[[length(edges) + 1]] <- tibble::tibble(
-                Feature1 = pk$Feature[j],
-                Feature2 = pk$Feature[i],
-                delta_mz = -dm
-              )
+              used <- used + 1L
+              if (used > capacity) {
+                capacity <- capacity * 2L
+                length(from_idx) <- capacity
+                length(to_idx) <- capacity
+                length(delta) <- capacity
+              }
+              from_idx[used] <- j
+              to_idx[used] <- i
+              delta[used] <- -dm
             }
           }
 
@@ -1167,11 +1257,16 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
               int_i >= min_anchor_int &&
               (int_i / int_j) >= max_ratio) {
 
-            edges[[length(edges) + 1]] <- tibble::tibble(
-              Feature1 = pk$Feature[i],
-              Feature2 = pk$Feature[j],
-              delta_mz = dm
-            )
+            used <- used + 1L
+            if (used > capacity) {
+              capacity <- capacity * 2L
+              length(from_idx) <- capacity
+              length(to_idx) <- capacity
+              length(delta) <- capacity
+            }
+            from_idx[used] <- i
+            to_idx[used] <- j
+            delta[used] <- dm
           }
         }
       }
@@ -1180,7 +1275,7 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
     }
   }
 
-  if (!length(edges)) {
+  if (used == 0L) {
     return(tibble::tibble(
       Feature1 = character(),
       Feature2 = character(),
@@ -1188,7 +1283,12 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
     ))
   }
 
-  dplyr::bind_rows(edges)
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]],
+    delta_mz = delta[keep]
+  )
 }
 
 apply_merge_map_to_matrix <- function(ds, merge_map) {
@@ -1250,6 +1350,193 @@ apply_merge_map_to_raw <- function(raw_df_fid, merge_map, sample_cols) {
   raw_df_fid <- raw_df_fid[!raw_df_fid$.FID %in% remove_features, , drop = FALSE]
 
   raw_df_fid
+}
+
+select_consistent_nm <- function(edges, fam_map, peaks) {
+
+  empty_edges <- edges[0, , drop = FALSE]
+  empty_map <- fam_map[0, , drop = FALSE]
+  empty_map$neutral_mass <- numeric(0)
+
+  if (!nrow(edges) || !nrow(fam_map)) {
+    return(list(edges = empty_edges, fam_map = empty_map))
+  }
+
+  intensity <- setNames(
+    as.numeric(peaks$int),
+    as.character(peaks$peak_id)
+  )
+  intensity[!is.finite(intensity)] <- -Inf
+
+  feature_id <- setNames(
+    as.character(peaks$Feature),
+    as.character(peaks$peak_id)
+  )
+
+  # Assign edge rows to their original family once.
+  family_by_pid <- setNames(
+    as.character(fam_map$family_id), as.character(fam_map$peak_id)
+  )
+  edge_family <- unname(family_by_pid[as.character(edges$from)])
+  same_family <- !is.na(edge_family) &
+    edge_family == unname(family_by_pid[as.character(edges$to)])
+  edge_rows <- split(
+    which(same_family %in% TRUE), edge_family[same_family %in% TRUE]
+  )
+
+  edge_results <- map_results <- list()
+
+  for (family in sort(unique(as.character(fam_map$family_id)))) {
+
+    e <- edges[edge_rows[[family]], , drop = FALSE]
+
+    e <- e[
+      is.finite(e$nm_lo) &
+        is.finite(e$nm_hi) &
+        e$nm_lo <= e$nm_hi &
+        is.finite(e$r),
+      , drop = FALSE
+    ]
+
+    if (!nrow(e)) next
+
+    nm_family_number <- 0L
+    
+    repeat {
+    
+      if (!nrow(e)) break
+
+    # Cache vectors and integer graph endpoints for this iteration.
+    from <- as.character(e$from)
+    to <- as.character(e$to)
+    lo <- e$nm_lo
+    hi <- e$nm_hi
+    r_values <- e$r
+    pair_keys <- paste(pmin(from, to), pmax(from, to), sep = "|")
+    node_ids <- unique(c(from, to))
+    from_n <- match(from, node_ids)
+    to_n <- match(to, node_ids)
+
+    # Check interval boundaries and the regions between them.
+    # Together these cover every possible set of compatible edges.
+    bounds <- sort(unique(c(e$nm_lo, e$nm_hi)))
+
+    mids <- if (length(bounds) > 1L) {
+      head(bounds, -1L) + diff(bounds) / 2
+    } else {
+      numeric(0)
+    }
+
+    candidates <- sort(unique(c(bounds, mids)))
+    seen <- new.env(hash = TRUE, parent = emptyenv())
+    choices <- list()
+
+    for (mass in candidates) {
+
+      active <- which(lo <= mass & hi >= mass)
+      if (!length(active)) next
+
+      # Avoid evaluating the same edge set repeatedly.
+      signature <- paste(active, collapse = ",")
+
+      if (exists(signature, envir = seen, inherits = FALSE)) next
+      assign(signature, TRUE, envir = seen)
+
+      g <- igraph::graph_from_edgelist(
+        cbind(from_n[active], to_n[active]), directed = FALSE
+      )
+      membership <- igraph::components(g)$membership
+
+      for (node_numbers in split(seq_along(membership), membership)) {
+        if (length(node_numbers) < 2L) next
+        ids <- node_ids[node_numbers]
+        rows <- active[
+          membership[from_n[active]] == membership[node_numbers[1L]]
+        ]
+
+        # Count correlation once per unique feature pair.
+        pair_r <- r_values[rows][!duplicated(pair_keys[rows])]
+
+        choices[[length(choices) + 1L]] <- list(
+          ids = ids,
+          rows = rows,
+          mass = mass,
+          n = length(ids),
+          mean_r = mean(pair_r),
+          max_int = max(intensity[ids]),
+          key = paste(sort(feature_id[ids]), collapse = "|")
+        )
+      }
+    }
+
+    if (!length(choices)) break
+
+    ranking <- data.frame(
+      n = vapply(choices, function(x) x$n, integer(1)),
+      mean_r = vapply(choices, function(x) x$mean_r, numeric(1)),
+      max_int = vapply(choices, function(x) x$max_int, numeric(1)),
+      key = vapply(choices, function(x) x$key, character(1)),
+      mass = vapply(choices, function(x) x$mass, numeric(1))
+    )
+
+    winner <- order(
+      -ranking$n,
+      -ranking$mean_r,
+      -ranking$max_int,
+      ranking$key,
+      ranking$mass,
+      method = "radix"
+    )[1L]
+
+    best <- choices[[winner]]
+    selected_edges <- e[best$rows, , drop = FALSE]
+
+    # One compatible neutral mass within the shared interval.
+    common_mass <- max(selected_edges$nm_lo) +
+      (min(selected_edges$nm_hi) -
+         max(selected_edges$nm_lo)) / 2
+
+    selected_map <- fam_map[
+      fam_map$family_id == family &
+        fam_map$peak_id %in% best$ids,
+      , drop = FALSE
+    ]
+
+    nm_family_number <- nm_family_number + 1L
+
+    selected_map$family_id <- paste0(
+      family, "_NM", nm_family_number
+    )
+
+    selected_map$neutral_mass <- common_mass
+
+    edge_results[[length(edge_results) + 1L]] <- selected_edges
+    map_results[[length(map_results) + 1L]] <- selected_map
+
+    # Exclude all assigned members from further family selection.
+    # Their selected edges and family assignments are already stored.
+    e <- e[
+      !(e$from %in% best$ids) &
+        !(e$to %in% best$ids),
+      , drop = FALSE
+    ]
+
+  } # End repeat loop
+  } # End original-family loop
+
+  list(
+    edges = if (length(edge_results)) {
+      dplyr::bind_rows(edge_results)
+    } else {
+      empty_edges
+    },
+
+    fam_map = if (length(map_results)) {
+      dplyr::bind_rows(map_results)
+    } else {
+      empty_map
+    }
+  )
 }
 
 built_in_adducts_full <- function() {
@@ -1834,10 +2121,10 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
       # ==========================
       # A) Isotopes / dimer-series collapse
       # ==========================
-      if (isTRUE(parameters$enable_iso2)) {
-        z_max <- as.integer(parameters$iso_zmax2 %||% 3)
-        n_iso <- as.integer(parameters$iso_n2 %||% 1)
-        n_d   <- as.integer(parameters$iso_nd2 %||% 3)
+      if (isTRUE(parameters$enable_iso)) {
+        z_max <- as.integer(parameters$iso_zmax %||% 3)
+        n_iso <- as.integer(parameters$iso_n %||% 1)
+        n_d   <- as.integer(parameters$iso_nd %||% 3)
         delta <- 1.00336
 
         shifts_iso <- tidyr::expand_grid(z = 1:z_max, k = 1:n_iso) %>%
@@ -1858,14 +2145,14 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
           dplyr::filter(is.finite(mz), is.finite(rt), Feature %in% colnames(ds))
 
         tol_fun <- mz_tol_fun_factory(
-          type = parameters$iso_tol_type2 %||% "da",
-          mz_tol_da = as.numeric(parameters$iso_mz_tol2 %||% 0.005),
-          ppm = as.numeric(parameters$iso_ppm2 %||% 10)
+          type = parameters$iso_tol_type %||% "da",
+          mz_tol_da = as.numeric(parameters$iso_mz_tol %||% 0.005),
+          ppm = as.numeric(parameters$iso_ppm %||% 10)
         )
 
         edges <- make_mass_shift_edges(
           pk = pk, shifts = shifts,
-          rt_tol = as.numeric(parameters$iso_rt2 %||% 0.01),
+          rt_tol = as.numeric(parameters$iso_rt %||% 0.01),
           tol_fun = tol_fun
         )
         edges$r <- NA_real_
@@ -1878,7 +2165,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
 
           rm(X); gc()
 
-          edges <- edges %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$iso_cor2 %||% 0.80))
+          edges <- edges %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$iso_cor %||% 0.80))
         }
 
         res_iso <- collapse_components_keep_most_intense(edges, pk, group_col = "iso_group")
@@ -1935,8 +2222,8 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
       # ==========================
       # B) Adduct families collapse (neutral mass)
       # ==========================
-      if (isTRUE(parameters$enable_add2) && ncol(ds) > 0) {
-        pol <- parameters$add_pol2 %||% "positive"
+      if (isTRUE(parameters$enable_add) && ncol(ds) > 0) {
+        pol <- parameters$add_pol %||% "positive"
 
         adducts_df <- adduct_table
         if (is.null(adducts_df)) adducts_df <- built_in_adducts_full()
@@ -1969,13 +2256,13 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
         feat_by_pid <- setNames(pk$Feature, pk$peak_id)
 
         tol_fun <- mz_tol_fun_factory(
-          type = parameters$add_tol_type2 %||% "da",
-          mz_tol_da = as.numeric(parameters$add_mz_tol2 %||% 0.005),
-          ppm = as.numeric(parameters$add_ppm2 %||% 10)
+          type = parameters$add_tol_type %||% "da",
+          mz_tol_da = as.numeric(parameters$add_mz_tol %||% 0.005),
+          ppm = as.numeric(parameters$add_ppm %||% 10)
         )
 
-        min_NM <- as.numeric(parameters$add_min_nm2 %||% 50)
-        rt_tol_add <- as.numeric(parameters$add_rt2 %||% 0.005)
+        min_NM <- as.numeric(parameters$add_min_nm %||% 50)
+        rt_tol_add <- as.numeric(parameters$add_rt %||% 0.005)
 
         peaks <- pk %>%
           dplyr::transmute(
@@ -1995,17 +2282,17 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
             nm_hi  = M + (tol_mz * z / mult)
           ) %>%
           dplyr::filter(is.finite(M), is.finite(nm_lo), is.finite(nm_hi), M > min_NM)
-
+    
         if (nrow(pad) > 0) {
           pad_dt <- data.table::as.data.table(pad)
           data.table::setkey(pad_dt, nm_lo, nm_hi)
-
+    
           hits_dt <- data.table::foverlaps(
             x = pad_dt, y = pad_dt,
             by.x = c("nm_lo","nm_hi"), by.y = c("nm_lo","nm_hi"),
             type = "any", nomatch = 0L
           )
-
+    
           hits <- tibble::as_tibble(hits_dt) %>%
             dplyr::filter(
               peak_id < i.peak_id,
@@ -2023,12 +2310,23 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               from = peak_id,
               to   = i.peak_id,
               from_adduct = adduct,
-              to_adduct   = i.adduct
+              to_adduct   = i.adduct,
+            
+              # Shared NM interval for this particular pair of assignments.
+              nm_lo = pmax(nm_lo, i.nm_lo),
+              nm_hi = pmin(nm_hi, i.nm_hi)
             ) %>%
             dplyr::distinct()
-
+    
+            # Preserve the original edge structure when the option is disabled.
+              if (!isTRUE(parameters$add_consistent_nm)) {
+                hits <- hits %>%
+                  dplyr::select(-nm_lo, -nm_hi) %>%
+                  dplyr::distinct()
+              }
+            
           suppressWarnings(rm(pad_dt, hits_dt, pad)); gc()
-
+          
           if (nrow(hits) > 0) {
             # Correlation filter on edges
             X <- as.matrix(ds)
@@ -2037,48 +2335,48 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
             idx1 <- match(f1, colnames(X))
             idx2 <- match(f2, colnames(X))
             hits$r <- cor_for_pairs(X, idx1, idx2)
-
+    
             rm(X); gc()
-
+            
             hits_corr <- hits %>%
-              dplyr::filter(is.finite(r), r >= as.numeric(parameters$add_cor2 %||% 0.80))
-
+              dplyr::filter(is.finite(r), r >= as.numeric(parameters$add_cor %||% 0.80))
+    
             # Raw groups (all edges) + refined families (corr edges only)
             g_raw <- igraph::graph_from_data_frame(hits[,c("from","to")], directed = FALSE)
             memb_raw <- igraph::components(g_raw)$membership
             group_map <- tibble::tibble(peak_id = names(memb_raw), group_id = as.integer(memb_raw))
-
+            
             suppressWarnings(rm(g_raw, memb_raw)); gc()
-
+            
             # strict rt control
-            if (isTRUE(parameters$add_strict_rt2)) {
-
+            if (isTRUE(parameters$add_strict_rt)) {
+              
               # 1. Assign strict RT group to each node within its broad group
               nodes_rt <- peaks %>%
                 dplyr::inner_join(group_map, by = "peak_id") %>%
                 dplyr::group_by(group_id) %>%
                 dplyr::arrange(ret, .by_group = TRUE) %>%
-                dplyr::mutate(rt_group = split_rt_strict(ret, as.numeric(parameters$add_rt2 %||% 0.005))) %>%
+                dplyr::mutate(rt_group = split_rt_strict(ret, as.numeric(parameters$add_rt %||% 0.005))) %>%
                 dplyr::ungroup()
-
+              
               # 2. Filter hits_corr to ONLY keep edges where both nodes share the same strict RT group
               edges_corr_rt <- hits_corr %>%
-                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, group_id, rt_from = rt_group),
+                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, group_id, rt_from = rt_group), 
                                  by = c("from" = "peak_id")) %>%
-                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, rt_to = rt_group),
+                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, rt_to = rt_group), 
                                  by = c("to" = "peak_id")) %>%
                 dplyr::filter(!is.na(rt_from), !is.na(rt_to), rt_from == rt_to) %>%
                 dplyr::mutate(block = paste0(group_id, "_", rt_from))
-
+              
               suppressWarnings(rm(nodes_rt))
-
+              
             } else {
               # Fallback if strict RT control is turned off
               edges_corr_rt <- hits_corr %>%
                 dplyr::left_join(group_map, by = c("from" = "peak_id")) %>%
                 dplyr::mutate(block = as.character(group_id))
             }
-
+            
             fam_map <- edges_corr_rt %>%
               dplyr::group_by(block) %>%
               dplyr::group_modify(~{
@@ -2091,7 +2389,28 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                   family_id = paste0(.y$block, "_F", as.integer(memb))
                 )
               }) %>% dplyr::ungroup()
+    
+            nm_excluded <- character(0)
 
+            if (isTRUE(parameters$add_consistent_nm)) {
+            
+              original_members <- as.character(fam_map$peak_id)
+            
+              nm_result <- select_consistent_nm(
+                edges = edges_corr_rt,
+                fam_map = fam_map,
+                peaks = peaks
+              )
+            
+              edges_corr_rt <- nm_result$edges
+              fam_map <- nm_result$fam_map
+            
+              nm_excluded <- setdiff(
+                original_members,
+                fam_map$peak_id
+              )
+            }
+            
             # adduct annotation per peak (from/to lists)
             # adduct annotation per peak, based only on final correlated / strict-RT edges
               add_by_peak <- dplyr::bind_rows(
@@ -2128,29 +2447,33 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               dplyr::ungroup() %>%
               dplyr::transmute(peak_id, keep_rep = TRUE)
 
-            if (isTRUE(parameters$add_prefer2)) {
-              preferred <- parameters$add_preferred2
+            if (isTRUE(parameters$add_prefer)) {
+              preferred <- parameters$add_preferred
               if (is.null(preferred)) {
-                preferred <- if (identical(parameters$add_pol2, "negative")) {"M-H"} else {"M+H"}}
+                preferred <- if (identical(parameters$add_pol, "negative")) {"M-H"} else {"M+H"}}
 
               reps <- .mc_preferred_adduct_reps(
                 peaks = peaks,
                 fam_map = fam_map,
                 edges = edges_corr_rt,
                 preferred = preferred,
-                max_drop = parameters$add_prefer_pct2
+                max_drop = parameters$add_prefer_pct
               )
             }
 
             in_family <- unique(fam_map$peak_id)
 
           fam_map_simple <- fam_map %>%
-            dplyr::select(peak_id, family_id) %>%
-            dplyr::distinct()
-
+          dplyr::select(
+            peak_id,
+            family_id,
+            dplyr::any_of("neutral_mass")
+          ) %>%
+          dplyr::distinct()
+          
           add_tbl <- peaks %>%
             dplyr::left_join(group_map, by="peak_id") %>%
-            dplyr::left_join(fam_map_simple, by="peak_id") %>%
+            dplyr::left_join(fam_map_simple, by="peak_id") %>%   
             dplyr::left_join(add_by_peak, by="peak_id") %>%
             dplyr::left_join(reps, by="peak_id") %>%
             dplyr::mutate(
@@ -2160,13 +2483,14 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               keep_rep = tidyr::replace_na(keep_rep, FALSE),
               status = dplyr::case_when(
                 group_id == 0 ~ "kept (no group)",
+                peak_id %in% nm_excluded ~ "kept (outside selected NM family)",
                 !(peak_id %in% in_family) ~ "kept (no corr-family)",
                 keep_rep ~ "keep_rep",
                 TRUE ~ "filtered"
               )
             ) %>%
             dplyr::arrange(group_id, family_id, dplyr::desc(int))
-
+          
             result$add_table <- add_tbl
 
             del_pids <- add_tbl %>%
@@ -2195,8 +2519,8 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
       # ==========================
       # C) Neutral losses collapse
       # ==========================
-      if (isTRUE(parameters$enable_nl2) && ncol(ds) > 0) {
-        nl_pol <- parameters$nl_pol2 %||% "positive"
+      if (isTRUE(parameters$enable_nl) && ncol(ds) > 0) {
+        nl_pol <- parameters$nl_pol %||% "positive"
         nl_df <- neutral_loss_table
         if (is.null(nl_df)) nl_df <- built_in_neutral_losses_full()
 
@@ -2234,18 +2558,9 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
             feat_by_pid <- setNames(pk$Feature, pk$peak_id)
 
             # candidate pairs by RT proximity
-            rt_pairs <- make_rt_pairs(pk, rt_tol = as.numeric(parameters$nl_rt2 %||% 0.002))
-            if (nrow(rt_pairs) > 0) {
-              X <- as.matrix(ds)
-              idx1 <- match(rt_pairs$Feature1, colnames(X))
-              idx2 <- match(rt_pairs$Feature2, colnames(X))
-              rt_pairs$r <- cor_for_pairs(X, idx1, idx2)
-
-              rm(X); gc()
-
-              rt_pairs <- rt_pairs %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$nl_cor2 %||% 0.95))
-
-              if (nrow(rt_pairs) > 0) {
+            rt_pairs <- make_rt_pairs(pk, rt_tol = as.numeric(parameters$nl_rt %||% 0.002))
+             if (nrow(rt_pairs) > 0) {
+             if (nrow(nl_tbl) > 0) {
                 # add mz/rt + compute delta_mz
                 pkm <- pk %>% dplyr::select(Feature, mz, rt, peak_id)
                 pairs2 <- rt_pairs %>%
@@ -2261,34 +2576,70 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                     delta_mz = prec_mz - frag_mz,
                     delta_rt = abs(rt1 - rt2)
                   ) %>% dplyr::filter(is.finite(delta_mz), delta_mz > 0)
-
+    
                 tol_fun <- mz_tol_fun_factory(
-                  type = parameters$nl_tol_type2 %||% "da",
-                  mz_tol_da = as.numeric(parameters$nl_mz_tol2 %||% 0.005),
-                  ppm = as.numeric(parameters$nl_ppm2 %||% 10)
+                  type = parameters$nl_tol_type %||% "da",
+                  mz_tol_da = as.numeric(parameters$nl_mz_tol %||% 0.005),
+                  ppm = as.numeric(parameters$nl_ppm %||% 10)
                 )
-
+    
                 # range match via foverlaps
                 dt_pairs <- data.table::as.data.table(pairs2)
                 dt_pairs[, `:=`(lo = delta_mz - tol_fun(delta_mz), hi = delta_mz + tol_fun(delta_mz))]
                 dt_nl <- data.table::as.data.table(nl_tbl)
                 dt_nl[, `:=`(lo = loss_mass, hi = loss_mass)]
-
+    
                 data.table::setkey(dt_pairs, lo, hi)
                 data.table::setkey(dt_nl, lo, hi)
-
+    
                 hits_dt <- data.table::foverlaps(dt_pairs, dt_nl, type = "any", nomatch = 0L)
-
+                
                 suppressWarnings(rm(dt_pairs, dt_nl)); gc()
-
-                hits <- tibble::as_tibble(hits_dt) %>%
-                  dplyr::mutate(diff = abs(delta_mz - loss_mass)) %>%
-                  dplyr::arrange(diff, dplyr::desc(r)) %>%
-                  dplyr::distinct(prec_id, frag_id, loss_name, .keep_all = TRUE) %>%
-                  dplyr::select(prec_id, frag_id, prec_mz, frag_mz, delta_mz, loss_name, loss_formula, loss_class, r, diff, delta_rt)
-
+                
+                hits <- tibble::as_tibble(hits_dt)
                 suppressWarnings(rm(hits_dt)); gc()
 
+                # Calculate correlation once per unique mass-matched pair.
+                pair_cor <- hits %>%
+                  dplyr::distinct(prec_id, frag_id)
+                pair_cor$r <- numeric(nrow(pair_cor))
+                
+                if (nrow(pair_cor) > 0) {
+                  X <- as.matrix(ds)
+                  idx1 <- match(
+                    unname(feat_by_pid[as.character(pair_cor$prec_id)]),
+                    colnames(X))
+                  idx2 <- match(
+                    unname(feat_by_pid[as.character(pair_cor$frag_id)]),
+                    colnames(X))
+                  pair_cor$r <- cor_for_pairs(X, idx1, idx2)
+                  rm(X); gc()
+                }
+
+                # Attach correlations to all matching neutral-loss annotations.
+                hits <- hits %>%
+                  dplyr::left_join(
+                    pair_cor,
+                    by = c("prec_id", "frag_id")
+                  ) %>%
+                  dplyr::filter(
+                    is.finite(r),
+                    r >= as.numeric(parameters$nl_cor %||% 0.95)
+                  ) %>%
+                  dplyr::mutate(diff = abs(delta_mz - loss_mass)) %>%
+                  dplyr::arrange(diff, dplyr::desc(r)) %>%
+                  dplyr::distinct(
+                    prec_id, frag_id, loss_name,
+                    .keep_all = TRUE
+                  ) %>%
+                  dplyr::select(
+                    prec_id, frag_id, prec_mz, frag_mz,
+                    delta_mz, loss_name, loss_formula, loss_class,
+                    r, diff, delta_rt
+                  )
+
+                rm(pair_cor)
+    
                 if (nrow(hits) > 0) {
 
   # Pairwise directional filtering:
@@ -2342,14 +2693,14 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
       # ==========================
       # D) Fragments (ISF) collapse
       # ==========================
-      if (isTRUE(parameters$enable_isf2) && ncol(ds) > 0) {
+      if (isTRUE(parameters$enable_isf) && ncol(ds) > 0) {
         pk <- ft %>%
           dplyr::transmute(Feature, mz = as.numeric(mz), rt = as.numeric(rt), intensity = as.numeric(intensity)) %>%
           dplyr::filter(is.finite(mz), is.finite(rt), Feature %in% colnames(ds)) %>%
           dplyr::mutate(peak_id = as.character(row_number()))
         feat_by_pid <- setNames(pk$Feature, pk$peak_id)
 
-        rt_pairs <- make_rt_pairs(pk, rt_tol = as.numeric(parameters$isf_rt2 %||% 0.002))
+        rt_pairs <- make_rt_pairs(pk, rt_tol = as.numeric(parameters$isf_rt %||% 0.002))
         if (nrow(rt_pairs) > 0) {
           X <- as.matrix(ds)
           idx1 <- match(rt_pairs$Feature1, colnames(X))
@@ -2358,7 +2709,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
 
           rm(X); gc()
 
-          rt_pairs <- rt_pairs %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$isf_cor2 %||% 0.95))
+          rt_pairs <- rt_pairs %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$isf_cor %||% 0.95))
 
           if (nrow(rt_pairs) > 0) {
             pkm <- pk %>% dplyr::select(Feature, mz, rt, intensity, peak_id)
@@ -2379,11 +2730,11 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                 delta_rt = abs(rt1 - rt2)
               )
 
-            if (isTRUE(parameters$isf_control_int2)) {
+            if (isTRUE(parameters$isf_control_int)) {
               pairs2 <- pairs2 %>%
                 dplyr::filter(
-                  frag_to_prec >= as.numeric(parameters$isf_ratio_min2 %||% 0.001),
-                  frag_to_prec <= as.numeric(parameters$isf_ratio_max2 %||% 2.5)
+                  frag_to_prec >= as.numeric(parameters$isf_ratio_min %||% 0.001),
+                  frag_to_prec <= as.numeric(parameters$isf_ratio_max %||% 2.5)
                 )
             }
 
@@ -2396,14 +2747,14 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               )
 
             # OPTIONAL: MS2 confirmation of ISF relationships
-            if (isTRUE(parameters$isf_ms2_check2) && nrow(pairs2) > 0) {
+            if (isTRUE(parameters$isf_ms2_check) && nrow(pairs2) > 0) {
 
               pairs2 <- check_isf_pairs_ms2(
                 pairs = pairs2,
                 sps = spectra,
                 id_field = parameters$isf_mgf_id_field,
-                min_rel_pct = as.numeric(parameters$isf_ms2_rel2 %||% 1),
-                mz_tol_da = as.numeric(parameters$isf_ms2_mz_tol2 %||% 0.01)
+                min_rel_pct = as.numeric(parameters$isf_ms2_rel %||% 1),
+                mz_tol_da = as.numeric(parameters$isf_ms2_mz_tol %||% 0.01)
               )
 
               if (!any(pairs2$ms2_available)) {
@@ -2491,18 +2842,18 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
       # ==========================
       # E) Mispicked ions collapse
       # ==========================
-      if (isTRUE(parameters$enable_mis2) && ncol(ds) > 0) {
+      if (isTRUE(parameters$enable_mis) && ncol(ds) > 0) {
         pk <- ft %>%
           dplyr::transmute(Feature, mz = as.numeric(mz), rt = as.numeric(rt), intensity = as.numeric(intensity)) %>%
           dplyr::filter(is.finite(mz), is.finite(rt), Feature %in% colnames(ds))
 
         tol_fun <- mz_tol_fun_factory(
-          type = parameters$mis_tol_type2 %||% "ppm",
-          mz_tol_da = as.numeric(parameters$mis_mz_tol2 %||% 0.005),
-          ppm = as.numeric(parameters$mis_ppm2 %||% 10)
+          type = parameters$mis_tol_type %||% "ppm",
+          mz_tol_da = as.numeric(parameters$mis_mz_tol %||% 0.005),
+          ppm = as.numeric(parameters$mis_ppm %||% 10)
         )
 
-        edges <- make_mispicked_edges(pk = pk, rt_tol = as.numeric(parameters$mis_rt2 %||% 0.002), tol_fun = tol_fun)
+        edges <- make_mispicked_edges(pk = pk, rt_tol = as.numeric(parameters$mis_rt %||% 0.002), tol_fun = tol_fun)
         edges$r <- NA_real_
 
         if (nrow(edges) > 0) {
@@ -2512,7 +2863,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
           edges$r <- cor_for_pairs(X, idx1, idx2)
           rm(X); gc()
 
-          edges <- edges %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$mis_cor2 %||% 0.80))
+          edges <- edges %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$mis_cor %||% 0.80))
         }
 
         res_mis <- collapse_components_keep_most_intense(edges, pk, group_col = "mis_group")
@@ -2570,24 +2921,24 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
       # ==========================
       # F) Saturated ions (Ringing) collapse
       # ==========================
-      if (isTRUE(parameters$enable_ring2) && ncol(ds) > 0) {
+      if (isTRUE(parameters$enable_ring) && ncol(ds) > 0) {
         pk <- ft %>%
           dplyr::transmute(Feature, mz = as.numeric(mz), rt = as.numeric(rt), intensity = as.numeric(intensity)) %>%
           dplyr::filter(is.finite(mz), is.finite(rt), Feature %in% colnames(ds))
 
         tol_fun_ring <- mz_tol_fun_factory(
-          type = parameters$ring_tol_type2 %||% "da",
-          mz_tol_da = as.numeric(parameters$ring_mz_tol2 %||% 0.95),
-          ppm = as.numeric(parameters$ring_ppm2 %||% 500)
+          type = parameters$ring_tol_type %||% "da",
+          mz_tol_da = as.numeric(parameters$ring_mz_tol %||% 0.95),
+          ppm = as.numeric(parameters$ring_ppm %||% 500)
         )
 
         edges <- make_ringing_edges(
           pk = pk,
-          rt_tol = as.numeric(parameters$ring_rt2 %||% 0.05),
+          rt_tol = as.numeric(parameters$ring_rt %||% 0.05),
           tol_fun = tol_fun_ring,
-          min_anchor_int = as.numeric(parameters$ring_min_anch2 %||% 1e5),
-          max_ratio = as.numeric(parameters$ring_ratio2 %||% 10),
-          bidirectional = isTRUE(parameters$ring_bidirectional2)
+          min_anchor_int = as.numeric(parameters$ring_min_anch %||% 1e5),
+          max_ratio = as.numeric(parameters$ring_ratio %||% 10),
+          bidirectional = isTRUE(parameters$ring_bidirectional)
         )
         edges$r <- NA_real_
 
@@ -2598,7 +2949,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
           edges$r <- cor_for_pairs(X, idx1, idx2)
           rm(X); gc()
 
-          edges <- edges %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$ring_cor2 %||% 0.80))
+          edges <- edges %>% dplyr::filter(is.finite(r), r >= as.numeric(parameters$ring_cor %||% 0.80))
         }
 
         res_ring <- collapse_components_keep_most_intense(edges, pk, group_col = "ring_group")
@@ -2664,7 +3015,7 @@ peak_engine <- function(df, parameters, targets, matches) {
     rtv <- suppressWarnings(as.numeric(df[[parameters$rt_col0]]))
 
     rmd_values <- calculate_RMD(mzv)
-    amd_values <- calculate_AMD(mzv, absolute = TRUE)
+    amd_values <- calculate_AMD(mzv, absolute = FALSE)
     # initialize PASS vectors (so missing filters don't break)
     mz_pass  <- rep(TRUE, before)
     rt_pass  <- rep(TRUE, before)

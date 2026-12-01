@@ -1019,6 +1019,18 @@ app_server <- function(input, output, session) {
     }, ignoreInit = TRUE, priority = 100)
   })
 
+  observeEvent(
+  list(input$reset_ms, input$clear_shared),
+  {
+    shinyWidgets::updatePrettyCheckbox(
+      session,
+      "add_consistent_nm2",
+      value = FALSE
+    )
+  },
+  ignoreInit = TRUE
+)
+
   add_previous_polarity <- reactiveVal(NULL)
 
 observeEvent(
@@ -2936,9 +2948,20 @@ output$labels_table <- renderDT({
               from = peak_id,
               to   = i.peak_id,
               from_adduct = adduct,
-              to_adduct   = i.adduct
+              to_adduct   = i.adduct,
+
+              # Shared NM interval for this particular pair of assignments.
+              nm_lo = pmax(nm_lo, i.nm_lo),
+              nm_hi = pmin(nm_hi, i.nm_hi)
             ) %>%
             dplyr::distinct()
+
+            # Preserve the original edge structure when the option is disabled.
+              if (!isTRUE(input$add_consistent_nm2)) {
+                hits <- hits %>%
+                  dplyr::select(-nm_lo, -nm_hi) %>%
+                  dplyr::distinct()
+              }
 
           suppressWarnings(rm(pad_dt, hits_dt, pad)); gc()
 
@@ -3005,6 +3028,27 @@ output$labels_table <- renderDT({
                 )
               }) %>% dplyr::ungroup()
 
+            nm_excluded <- character(0)
+
+            if (isTRUE(input$add_consistent_nm2)) {
+
+              original_members <- as.character(fam_map$peak_id)
+
+              nm_result <- select_consistent_nm(
+                edges = edges_corr_rt,
+                fam_map = fam_map,
+                peaks = peaks
+              )
+
+              edges_corr_rt <- nm_result$edges
+              fam_map <- nm_result$fam_map
+
+              nm_excluded <- setdiff(
+                original_members,
+                fam_map$peak_id
+              )
+            }
+
             # adduct annotation per peak (from/to lists)
             # adduct annotation per peak, based only on final correlated / strict-RT edges
               add_by_peak <- dplyr::bind_rows(
@@ -3054,8 +3098,12 @@ output$labels_table <- renderDT({
             in_family <- unique(fam_map$peak_id)
 
           fam_map_simple <- fam_map %>%
-            dplyr::select(peak_id, family_id) %>%
-            dplyr::distinct()
+          dplyr::select(
+            peak_id,
+            family_id,
+            dplyr::any_of("neutral_mass")
+          ) %>%
+          dplyr::distinct()
 
           add_tbl <- peaks %>%
             dplyr::left_join(group_map, by="peak_id") %>%
@@ -3069,6 +3117,7 @@ output$labels_table <- renderDT({
               keep_rep = tidyr::replace_na(keep_rep, FALSE),
               status = dplyr::case_when(
                 group_id == 0 ~ "kept (no group)",
+                peak_id %in% nm_excluded ~ "kept (outside selected NM family)",
                 !(peak_id %in% in_family) ~ "kept (no corr-family)",
                 keep_rep ~ "keep_rep",
                 TRUE ~ "filtered"
@@ -3162,17 +3211,8 @@ output$labels_table <- renderDT({
 
             # candidate pairs by RT proximity
             rt_pairs <- make_rt_pairs(pk, rt_tol = as.numeric(input$nl_rt2 %||% 0.002))
-            if (nrow(rt_pairs) > 0) {
-              X <- as.matrix(ds)
-              idx1 <- match(rt_pairs$Feature1, colnames(X))
-              idx2 <- match(rt_pairs$Feature2, colnames(X))
-              rt_pairs$r <- cor_for_pairs(X, idx1, idx2)
-
-              rm(X); gc()
-
-              rt_pairs <- rt_pairs %>% dplyr::filter(is.finite(r), r >= as.numeric(input$nl_cor2 %||% 0.95))
-
-              if (nrow(rt_pairs) > 0) {
+             if (nrow(rt_pairs) > 0) {
+             if (nrow(nl_tbl) > 0) {
                 # add mz/rt + compute delta_mz
                 pkm <- pk %>% dplyr::select(Feature, mz, rt, peak_id)
                 pairs2 <- rt_pairs %>%
@@ -3208,13 +3248,49 @@ output$labels_table <- renderDT({
 
                 suppressWarnings(rm(dt_pairs, dt_nl)); gc()
 
-                hits <- tibble::as_tibble(hits_dt) %>%
+                hits <- tibble::as_tibble(hits_dt)
+                suppressWarnings(rm(hits_dt)); gc()
+
+                # Calculate correlation once per unique mass-matched pair.
+                pair_cor <- hits %>%
+                  dplyr::distinct(prec_id, frag_id)
+                pair_cor$r <- numeric(nrow(pair_cor))
+
+                if (nrow(pair_cor) > 0) {
+                  X <- as.matrix(ds)
+                  idx1 <- match(
+                    unname(feat_by_pid[as.character(pair_cor$prec_id)]),
+                    colnames(X))
+                  idx2 <- match(
+                    unname(feat_by_pid[as.character(pair_cor$frag_id)]),
+                    colnames(X))
+                  pair_cor$r <- cor_for_pairs(X, idx1, idx2)
+                  rm(X); gc()
+                }
+
+                # Attach correlations to all matching neutral-loss annotations.
+                hits <- hits %>%
+                  dplyr::left_join(
+                    pair_cor,
+                    by = c("prec_id", "frag_id")
+                  ) %>%
+                  dplyr::filter(
+                    is.finite(r),
+                    r >= as.numeric(input$nl_cor2 %||% 0.95)
+                  ) %>%
                   dplyr::mutate(diff = abs(delta_mz - loss_mass)) %>%
                   dplyr::arrange(diff, dplyr::desc(r)) %>%
-                  dplyr::distinct(prec_id, frag_id, loss_name, .keep_all = TRUE) %>%
-                  dplyr::select(prec_id, frag_id, prec_mz, frag_mz, delta_mz, loss_name, loss_formula, loss_class, r, diff, delta_rt)
+                  dplyr::distinct(
+                    prec_id, frag_id, loss_name,
+                    .keep_all = TRUE
+                  ) %>%
+                  dplyr::select(
+                    prec_id, frag_id, prec_mz, frag_mz,
+                    delta_mz, loss_name, loss_formula, loss_class,
+                    r, diff, delta_rt
+                  )
 
-                suppressWarnings(rm(hits_dt)); gc()
+                rm(pair_cor)
 
                 if (nrow(hits) > 0) {
 
@@ -3860,15 +3936,13 @@ output$labels_table <- renderDT({
       )
     )
   ) %>%
-    DT::formatRound(columns = c("mz"), digits = 4) %>%
+    DT::formatRound(columns = intersect(c("mz", "neutral_mass"), names(tbl_show)), digits = 4) %>%
     DT::formatRound(columns = c("intensity"), digits = 1) %>%
     DT::formatRound(columns = c("rt"), digits = 3) %>%
     formatStyle(
       "status",
-      backgroundColor = styleEqual(
-        c("kept (no group)", "kept (no corr-family)", "keep_rep", "filtered"),
-        c("#dff0d8", "#dff0d8", "#dff0d8", "#f2dede")
-      )
+      backgroundColor = styleEqual(c("kept (no group)","kept (no corr-family)","kept (outside selected NM family)","keep_rep","filtered"),
+         c("#dff0d8","#dff0d8","#dff0d8","#dff0d8","#f2dede"))
     )
 }, server = FALSE)
 
@@ -5088,7 +5162,7 @@ output$qc_labels_table <- renderDT({
     mz_vals <- suppressWarnings(as.numeric(df[[input$mz_col0]]))
     rt_vals <- suppressWarnings(as.numeric(df[[input$rt_col0]]))
     rmd_vals <- calculate_RMD(mz_vals)
-    amd_vals <- calculate_AMD(mz_vals, absolute = TRUE)
+    amd_vals <- calculate_AMD(mz_vals, absolute = FALSE)
 
     dd <- tibble::tibble(mz = mz_vals, RT = rt_vals, RMD = rmd_vals, AMD = amd_vals)
     dd <- dd[is.finite(dd$mz) & is.finite(dd$RT), , drop = FALSE]
@@ -5217,7 +5291,7 @@ output$qc_labels_table <- renderDT({
         fail_amd <- rep(FALSE, nrow(dd3))
 
         if (isTRUE(input$amd_min_enable)) {
-          amin <- input$peak_amd_min %||% 0.00
+          amin <- input$peak_amd_min %||% -0.50
           p_amd <- p_amd + geom_hline(yintercept = amin, color = "red", linetype = "dashed", linewidth = 1)
           fail_amd <- fail_amd | (dd3$AMD < amin)
         }
@@ -5456,7 +5530,7 @@ output$target_peak_match_table <- renderDT({
     if ("amd" %in% sel) {
       amd_pass_min <- rep(TRUE, before)
       amd_pass_max <- rep(TRUE, before)
-      amd_vals <- calculate_AMD(mzv, absolute = TRUE)
+      amd_vals <- calculate_AMD(mzv, absolute = FALSE)
 
       if (isTRUE(input$amd_min_enable)) {
         amin <- suppressWarnings(as.numeric(input$peak_amd_min))
@@ -6351,15 +6425,17 @@ br(),
                 tags$b("Note: "),"isotope/dimer family is determined by graph, thus, we recommend to keep the default value of n is 1, if you do not expect isotope patterns other than the regular 13C ladder."),
         tags$li(tags$b("Adducts:"), " define polarity and minimal neutral mass. By default employs built-in Adducts list (see details below). Uses m/z and RT shifts + correlation threshold to detect adducts features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead.",
                 tags$br(),
-                tags$b("Note: "),"we recommend to enable `Strict RT split inside clusters` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph.",
+                tags$b("Note: "),"we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph.",
                 tags$br(),
-                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms."),
+                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms.",
+                tags$br(),
+                tags$b("Note: "),"enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved."),
         tags$li(tags$b("Neutral Loses:"), " define polarity. By default employs built-in Neutral Losses list (see details below). Uses m/z and RT shifts + correlation threshold to detect neutral losses features and retains ion with the highest m/z in each pair."),
         tags$li(tags$b("In-Source Fragments:"), " uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair.",
                 tags$br(),
                 tags$b("Note: "),"we recommend to enable `Control intensity ratio` option, that check precursor / fragment intensity ratio.",
                 tags$br(),
-                tags$b("Note: "),"we recommend, if possible, to enable `Require MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra"),
+                tags$b("Note: "),"we recommend, if possible, to enable `MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra"),
         tags$li(tags$b("Mispicked Ions:"), " uses m/z and RT shifts + correlation threshold to detect mispicked ions by graph and retains the most intense ion in each family and merges it with others.",
                 tags$br(),
                 tags$b("Note: "),"we recommend using this filter with caution, and only if you expect poor integration. Be aware of incorrectly merging isomeric peaks."),
@@ -6402,7 +6478,7 @@ br(),
     div(class="highlight", HTML("Tip: <b>MS2-supported in-source fragment matching and filtering</b><br><br>",
                                 "<u>Provides the most specific ISF filtering by requiring MS2 support, reducing the risk of removing true signals. Requires MS2 spectra linked to peak IDs and therefore applies only to features with acquired MS2 data, making it potentially less sensitive than MS1-only filtering.</u><br><br>",
                   "Upload the MGF file corresponding to the peak table, then specify the Feature ID field, m/z tolerance, and relative abundance threshold.<br>",
-                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in an MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br>",
+                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in at least one MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br>",
                   "<b>Important:</b> The <b>Feature ID</b> selected in the Upload tab must correspond to the values in the selected <b>MGF Feature ID field</b>.")),
     br(),
     div(
@@ -6429,7 +6505,7 @@ br(),
     <b>If only MS1 data is available:</b><br>
     We recommend running only the <b>Neutral Losses</b> search with default settings. This ensures accuracy and minimizes the risk of accidentally deleting closely co-eluting peaks. <i>Note: While using both NL and ISF on MS1 data can clean the peak table more aggressively, it increases the risk of removing valid co-eluting peaks.</i><br><br>
     <b>If MS2 data is available:</b><br>
-    We recommend running only the <b>In-Source Fragments</b> search, as it inherently covers neutral losses. Because MS2 fragmentation spectra provide much higher confidence (using the <b>Require MS2 fragment match</b> option), you can safely use an increased RT tolerance (for example, to <b>0.01 min</b>).
+    We recommend running only the <b>In-Source Fragments</b> search, as it inherently covers neutral losses. Because MS2 fragmentation spectra provide much higher confidence (using the <b>MS2 fragment match</b> option), you can safely use an increased RT tolerance (for example, to <b>0.01 min</b>).
 ")),
   br(),
       div(
@@ -6458,7 +6534,33 @@ For these cases, a more permissive isotope search can be performed by increasing
 Both <b>Mispicked Ion Merging</b> and <b>Saturated Ion Cleaning</b> can potentially be used to detect and remove additional isotope-like signals, heteroatom isotope patterns, or misaligned peaks. For refined isotope-like artifact search, <b>Saturated Ion Cleaning</b> can be used in <b>bidirectional mode</b> with a controlled intensity ratio and adjusted parameters, for example <b>m/z tolerance = 0.05 Da</b> and <b>minimum intensity = 10,000</b>.<br><br>
 Be aware that wide m/z tolerances increase the risk of incorrectly grouping unrelated coeluting compounds, such as lipid species differing only by the number of double bonds. Results from permissive isotope refinement should therefore be manually inspected.")),
   br(),
-      div(
+    div(
+  style = "
+    background-color: #f1e1ff;
+    border-left: 5px solid #9112f3;
+    padding: 10px 12px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    font-size: 18px;
+    line-height: 1.45;
+  ",
+  HTML("
+    <span style='
+      color:#6f00b8;
+      font-weight:700;
+      font-size:18px;
+    '>
+    <i class='fa fa-lightbulb-o'></i> Pro tip: Conservative adduct grouping
+    </span><br><br>
+                                  We recommend using the default adduct library with <b>strict RT control</b> and preset <b>RT and m/z tolerances</b> as a starting point, adjusting the tolerances to the dataset.
+       This approach aims to balance redundancy reduction with preservation of distinct metabolites.
+       Nevertheless, distinct compounds may coelute, show highly correlated intensities, and exhibit mass differences compatible with adduct relationships. <br><br>
+       Optional <b>neutral-mass (NM) consistency</b> checking provides a more conservative grouping strategy by requiring each selected family to support a shared neutral mass, which is also reported in the adduct annotation table.
+       However, this additional constraint may leave genuine redundancy unresolved when the library does not represent the relevant adducts or in-source fragments. NM checking may therefore preserve both distinct metabolites and redundant ions, rather than necessarily improving assignment accuracy. <br><br>
+       Alternatively, users seeking broader redundancy removal can supply a combined library of adduct and fragmentation rules, accepting a greater risk of incorrect assignments and removal of distinct metabolites.")),
+    br(),
+    div(
   style = "
     background-color: #f1e1ff;
     border-left: 5px solid #9112f3;
@@ -6479,7 +6581,9 @@ Be aware that wide m/z tolerances increase the risk of incorrectly grouping unre
     </span><br><br>
                                   You can print and download a table describing any stage of MS filtration. These tables can be used for peak annotation purposes. <br><br>
                                   Adduct statistics table shows the frequency distribution for each determined adduct type and can be used to refine Adduct list.<br><br>
-                                  Adduct relationships are determined by neutral-mass calculation. Therefore, the algorithm evaluates all defined adduct, charge-state, and multimer combinations. However, neutral-mass matching alone does not always define one unique ion type. Different ion forms can produce compatible neutral masses and may therefore be grouped into the same ion family. For example, the algorithm may not always distinguish between a multiply charged ion, a multimer, or another compatible adduct relationship (e.g. with AcN). These assignments should be considered putative and manually checked when needed, using MS1 isotope spacing to confirm charge state and MS2 spectra to support multimer- or other adduct-related assignments.")),
+                                  Adduct relationships are determined by neutral-mass calculation. Therefore, all plausible assignments are retained. Accordingly, the neutral-mass-based algorithm does not always uniquely distinguish between compatible ion-form assignments, such as singly charged, multiply charged, multimeric, and solvent/adduct-related forms. Thus, a single feature may receive several plausible annotations simultaneously
+                                  (e.g., [M+H]<sup>+</sup>, [M+2H]<sup>2+</sup>, [2M+H]<sup>+</sup>, or [M+AcN+H]<sup>+</sup>). These assignments should be considered putative and manually checked when needed, using MS1 isotope spacing to confirm charge state and MS2 spectra to support multimer- or other adduct-related assignments.
+                                  If `Consistent neutral mass` option is activated - shared proposed neutral mass is reported in the adduct annotation table.")),
 
     )
     )
