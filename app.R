@@ -171,7 +171,7 @@ calculate_RMD <- function(exact_mass) {
   md <- exact_mass - nominal_mass
   (1e6 * md) / exact_mass
 }
-calculate_AMD <- function(exact_mass, absolute = TRUE) {
+calculate_AMD <- function(exact_mass, absolute = FALSE) {
   exact_mass <- suppressWarnings(as.numeric(exact_mass))
   nominal_mass <- floor(exact_mass + 0.5)
   md <- exact_mass - nominal_mass
@@ -755,23 +755,58 @@ split_rt_strict <- function(rt, tol) {
 }
 
 make_rt_pairs <- function(pk, rt_tol) {
-  # pk: data.frame with Feature, mz, rt, intensity
-  pk <- pk[is.finite(pk$rt) & is.finite(pk$mz), , drop = FALSE]
-  if (nrow(pk) <= 1) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  o <- order(pk$rt)
-  pk <- pk[o, , drop = FALSE]
+  pk <- pk[
+    is.finite(pk$rt) & is.finite(pk$mz),
+    , drop = FALSE
+  ]
 
-  edges <- list()
+  empty <- tibble::tibble(
+    Feature1 = character(),
+    Feature2 = character()
+  )
+
   n <- nrow(pk)
-  for (i in 1:(n-1)) {
-    j <- i + 1L
-    while (j <= n && (pk$rt[j] - pk$rt[i]) <= rt_tol) {
-      edges[[length(edges)+1]] <- tibble::tibble(Feature1 = pk$Feature[i], Feature2 = pk$Feature[j])
+  if (n <= 1L) return(empty)
+
+  pk <- pk[order(pk$rt), , drop = FALSE]
+  rt <- pk$rt
+  feature <- pk$Feature
+
+  # Find the last matching position for each feature.
+  # The upper pointer moves forward through the sorted RT values.
+  last <- integer(n)
+  j <- 2L
+
+  for (i in seq_len(n - 1L)) {
+    if (j <= i) j <- i + 1L
+
+    while (j <= n && (rt[j] - rt[i]) <= rt_tol) {
       j <- j + 1L
     }
+
+    last[i] <- j - 1L
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  dplyr::bind_rows(edges)
+
+  last[n] <- n
+
+  counts <- pmax.int(last - seq_len(n), 0L)
+  starts <- which(counts > 0L)
+
+  if (!length(starts)) return(empty)
+
+  # Collect integer indices instead of creating one table per pair.
+  idx1 <- rep.int(starts, counts[starts])
+
+  idx2 <- unlist(
+    lapply(starts, function(i) seq.int(i + 1L, last[i])),
+    use.names = FALSE
+  )
+
+  # Construct the output table once.
+  tibble::tibble(
+    Feature1 = feature[idx1],
+    Feature2 = feature[idx2]
+  )
 }
 
 check_isf_pairs_ms2 <- function(pairs, sps, id_field,
@@ -945,34 +980,54 @@ make_mass_shift_edges <- function(pk, shifts, rt_tol, tol_fun) {
   pk <- pk[o, , drop = FALSE]
   max_shift <- max(shifts$delta_mz, na.rm = TRUE)
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  shift_idx <- integer(capacity)
+  delta <- numeric(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
   n <- nrow(pk)
   for (i in 1:(n-1)) {
     j <- i + 1L
-    while (j <= n && (pk$mz[j] - pk$mz[i]) <= (max_shift + tol_fun(mean(c(pk$mz[i], pk$mz[j]))))) {
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        dm <- pk$mz[j] - pk$mz[i]
+    while (j <= n && (mz[j] - mz[i]) <= (max_shift + tol_fun(mean(c(mz[i], mz[j]))))) {
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        dm <- mz[j] - mz[i]
         diffs <- abs(dm - shifts$delta_mz)
         w <- which.min(diffs)
         if (length(w) == 1) {
-          tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+          tol <- tol_fun(mean(c(mz[i], mz[j])))
           if (diffs[w] <= tol) {
-            edges[[length(edges)+1]] <- tibble::tibble(
-              Feature1 = pk$Feature[i],
-              Feature2 = pk$Feature[j],
-              shift    = shifts$name[w],
-              delta_mz = dm,
-              delta_mz_target = shifts$delta_mz[w]
-            )
+            used <- used + 1L
+            if (used > capacity) {
+              capacity <- capacity * 2L
+              length(from_idx) <- capacity
+              length(to_idx) <- capacity
+              length(shift_idx) <- capacity
+              length(delta) <- capacity
+            }
+            from_idx[used] <- i
+            to_idx[used] <- j
+            shift_idx[used] <- w
+            delta[used] <- dm
           }
         }
       }
       j <- j + 1L
     }
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character(), shift=character(),
+  if (used == 0L) return(tibble::tibble(Feature1=character(), Feature2=character(), shift=character(),
                                             delta_mz=numeric(), delta_mz_target=numeric()))
-  dplyr::bind_rows(edges)
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]],
+    shift = shifts$name[shift_idx[keep]],
+    delta_mz = delta[keep],
+    delta_mz_target = shifts$delta_mz[shift_idx[keep]]
+  )
 }
 
 collapse_components_keep_most_intense <- function(edges_df, pk, group_col = "group_id") {
@@ -1050,27 +1105,44 @@ collapse_components_keep_most_intense <- function(edges_df, pk, group_col = "gro
 make_mispicked_edges <- function(pk, rt_tol, tol_fun) {
   pk <- pk[is.finite(pk$mz) & is.finite(pk$rt), , drop = FALSE]
   if (nrow(pk) <= 1) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  
+
   o <- order(pk$mz)
   pk <- pk[o, , drop = FALSE]
-  
-  edges <- list()
+
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
   n <- nrow(pk)
   for (i in 1:(n-1)) {
     j <- i + 1L
     while (j <= n) {
-      dm <- pk$mz[j] - pk$mz[i]
-      tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+      dm <- mz[j] - mz[i]
+      tol <- tol_fun(mean(c(mz[i], mz[j])))
       if (dm > tol) break
-      
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        edges[[length(edges)+1]] <- tibble::tibble(Feature1 = pk$Feature[i], Feature2 = pk$Feature[j])
+
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        used <- used + 1L
+        if (used > capacity) {
+          capacity <- capacity * 2L
+          length(from_idx) <- capacity
+          length(to_idx) <- capacity
+        }
+        from_idx[used] <- i
+        to_idx[used] <- j
       }
       j <- j + 1L
     }
   }
-  if (!length(edges)) return(tibble::tibble(Feature1=character(), Feature2=character()))
-  dplyr::bind_rows(edges)
+  if (used == 0L) return(tibble::tibble(Feature1=character(), Feature2=character()))
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]]
+  )
 }
 
 make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, bidirectional) {
@@ -1087,48 +1159,66 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
   o <- order(pk$mz)
   pk <- pk[o, , drop = FALSE]
 
-  edges <- list()
+  # Grow index buffers geometrically; build a single tibble at the end.
+  capacity <- 1024L
+  used <- 0L
+  from_idx <- integer(capacity)
+  to_idx <- integer(capacity)
+  delta <- numeric(capacity)
+  mz <- pk$mz
+  rt <- pk$rt
+  intensity <- pk$intensity
   n <- nrow(pk)
 
   for (i in 1:(n - 1)) {
     j <- i + 1L
 
     while (j <= n) {
-      dm <- pk$mz[j] - pk$mz[i]
+      dm <- mz[j] - mz[i]
 
-      tol <- tol_fun(mean(c(pk$mz[i], pk$mz[j])))
+      tol <- tol_fun(mean(c(mz[i], mz[j])))
 
       if (dm > tol) break
 
-      if (abs(pk$rt[j] - pk$rt[i]) <= rt_tol) {
-        int_i <- pk$intensity[i]
-        int_j <- pk$intensity[j]
+      if (abs(rt[j] - rt[i]) <= rt_tol) {
+        int_i <- intensity[i]
+        int_j <- intensity[j]
 
         if (bidirectional) {
           max_int <- max(int_i, int_j, na.rm = TRUE)
           min_int <- min(int_i, int_j, na.rm = TRUE)
-        
+
           if (is.finite(max_int) &&
               is.finite(min_int) &&
               min_int > 0 &&
               max_int >= min_anchor_int &&
               (max_int / min_int) >= max_ratio) {
-        
+
             if (int_i >= int_j) {
-              edges[[length(edges) + 1]] <- tibble::tibble(
-                Feature1 = pk$Feature[i],
-                Feature2 = pk$Feature[j],
-                delta_mz = dm
-              )
+              used <- used + 1L
+              if (used > capacity) {
+                capacity <- capacity * 2L
+                length(from_idx) <- capacity
+                length(to_idx) <- capacity
+                length(delta) <- capacity
+              }
+              from_idx[used] <- i
+              to_idx[used] <- j
+              delta[used] <- dm
             } else {
-              edges[[length(edges) + 1]] <- tibble::tibble(
-                Feature1 = pk$Feature[j],
-                Feature2 = pk$Feature[i],
-                delta_mz = -dm
-              )
+              used <- used + 1L
+              if (used > capacity) {
+                capacity <- capacity * 2L
+                length(from_idx) <- capacity
+                length(to_idx) <- capacity
+                length(delta) <- capacity
+              }
+              from_idx[used] <- j
+              to_idx[used] <- i
+              delta[used] <- -dm
             }
           }
-        
+
         } else {
           # Strict TOF mode:
           # lower m/z = strong anchor
@@ -1138,12 +1228,17 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
               int_j > 0 &&
               int_i >= min_anchor_int &&
               (int_i / int_j) >= max_ratio) {
-        
-            edges[[length(edges) + 1]] <- tibble::tibble(
-              Feature1 = pk$Feature[i],
-              Feature2 = pk$Feature[j],
-              delta_mz = dm
-            )
+
+            used <- used + 1L
+            if (used > capacity) {
+              capacity <- capacity * 2L
+              length(from_idx) <- capacity
+              length(to_idx) <- capacity
+              length(delta) <- capacity
+            }
+            from_idx[used] <- i
+            to_idx[used] <- j
+            delta[used] <- dm
           }
         }
       }
@@ -1152,7 +1247,7 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
     }
   }
 
-  if (!length(edges)) {
+  if (used == 0L) {
     return(tibble::tibble(
       Feature1 = character(),
       Feature2 = character(),
@@ -1160,7 +1255,12 @@ make_ringing_edges <- function(pk, rt_tol, tol_fun, min_anchor_int, max_ratio, b
     ))
   }
 
-  dplyr::bind_rows(edges)
+  keep <- seq_len(used)
+  tibble::tibble(
+    Feature1 = pk$Feature[from_idx[keep]],
+    Feature2 = pk$Feature[to_idx[keep]],
+    delta_mz = delta[keep]
+  )
 }
 
 apply_merge_map_to_matrix <- function(ds, merge_map) {
@@ -1320,6 +1420,193 @@ apply_merge_map_to_raw <- function(raw_df_fid, merge_map, sample_cols) {
     peak_id = unname(chosen),
     keep_rep = TRUE,
     stringsAsFactors = FALSE
+  )
+}
+
+select_consistent_nm <- function(edges, fam_map, peaks) {
+
+  empty_edges <- edges[0, , drop = FALSE]
+  empty_map <- fam_map[0, , drop = FALSE]
+  empty_map$neutral_mass <- numeric(0)
+
+  if (!nrow(edges) || !nrow(fam_map)) {
+    return(list(edges = empty_edges, fam_map = empty_map))
+  }
+
+  intensity <- setNames(
+    as.numeric(peaks$int),
+    as.character(peaks$peak_id)
+  )
+  intensity[!is.finite(intensity)] <- -Inf
+
+  feature_id <- setNames(
+    as.character(peaks$Feature),
+    as.character(peaks$peak_id)
+  )
+
+  # Assign edge rows to their original family once.
+  family_by_pid <- setNames(
+    as.character(fam_map$family_id), as.character(fam_map$peak_id)
+  )
+  edge_family <- unname(family_by_pid[as.character(edges$from)])
+  same_family <- !is.na(edge_family) &
+    edge_family == unname(family_by_pid[as.character(edges$to)])
+  edge_rows <- split(
+    which(same_family %in% TRUE), edge_family[same_family %in% TRUE]
+  )
+
+  edge_results <- map_results <- list()
+
+  for (family in sort(unique(as.character(fam_map$family_id)))) {
+
+    e <- edges[edge_rows[[family]], , drop = FALSE]
+
+    e <- e[
+      is.finite(e$nm_lo) &
+        is.finite(e$nm_hi) &
+        e$nm_lo <= e$nm_hi &
+        is.finite(e$r),
+      , drop = FALSE
+    ]
+
+    if (!nrow(e)) next
+
+    nm_family_number <- 0L
+    
+    repeat {
+    
+      if (!nrow(e)) break
+
+    # Cache vectors and integer graph endpoints for this iteration.
+    from <- as.character(e$from)
+    to <- as.character(e$to)
+    lo <- e$nm_lo
+    hi <- e$nm_hi
+    r_values <- e$r
+    pair_keys <- paste(pmin(from, to), pmax(from, to), sep = "|")
+    node_ids <- unique(c(from, to))
+    from_n <- match(from, node_ids)
+    to_n <- match(to, node_ids)
+
+    # Check interval boundaries and the regions between them.
+    # Together these cover every possible set of compatible edges.
+    bounds <- sort(unique(c(e$nm_lo, e$nm_hi)))
+
+    mids <- if (length(bounds) > 1L) {
+      head(bounds, -1L) + diff(bounds) / 2
+    } else {
+      numeric(0)
+    }
+
+    candidates <- sort(unique(c(bounds, mids)))
+    seen <- new.env(hash = TRUE, parent = emptyenv())
+    choices <- list()
+
+    for (mass in candidates) {
+
+      active <- which(lo <= mass & hi >= mass)
+      if (!length(active)) next
+
+      # Avoid evaluating the same edge set repeatedly.
+      signature <- paste(active, collapse = ",")
+
+      if (exists(signature, envir = seen, inherits = FALSE)) next
+      assign(signature, TRUE, envir = seen)
+
+      g <- igraph::graph_from_edgelist(
+        cbind(from_n[active], to_n[active]), directed = FALSE
+      )
+      membership <- igraph::components(g)$membership
+
+      for (node_numbers in split(seq_along(membership), membership)) {
+        if (length(node_numbers) < 2L) next
+        ids <- node_ids[node_numbers]
+        rows <- active[
+          membership[from_n[active]] == membership[node_numbers[1L]]
+        ]
+
+        # Count correlation once per unique feature pair.
+        pair_r <- r_values[rows][!duplicated(pair_keys[rows])]
+
+        choices[[length(choices) + 1L]] <- list(
+          ids = ids,
+          rows = rows,
+          mass = mass,
+          n = length(ids),
+          mean_r = mean(pair_r),
+          max_int = max(intensity[ids]),
+          key = paste(sort(feature_id[ids]), collapse = "|")
+        )
+      }
+    }
+
+    if (!length(choices)) break
+
+    ranking <- data.frame(
+      n = vapply(choices, function(x) x$n, integer(1)),
+      mean_r = vapply(choices, function(x) x$mean_r, numeric(1)),
+      max_int = vapply(choices, function(x) x$max_int, numeric(1)),
+      key = vapply(choices, function(x) x$key, character(1)),
+      mass = vapply(choices, function(x) x$mass, numeric(1))
+    )
+
+    winner <- order(
+      -ranking$n,
+      -ranking$mean_r,
+      -ranking$max_int,
+      ranking$key,
+      ranking$mass,
+      method = "radix"
+    )[1L]
+
+    best <- choices[[winner]]
+    selected_edges <- e[best$rows, , drop = FALSE]
+
+    # One compatible neutral mass within the shared interval.
+    common_mass <- max(selected_edges$nm_lo) +
+      (min(selected_edges$nm_hi) -
+         max(selected_edges$nm_lo)) / 2
+
+    selected_map <- fam_map[
+      fam_map$family_id == family &
+        fam_map$peak_id %in% best$ids,
+      , drop = FALSE
+    ]
+
+    nm_family_number <- nm_family_number + 1L
+
+    selected_map$family_id <- paste0(
+      family, "_NM", nm_family_number
+    )
+
+    selected_map$neutral_mass <- common_mass
+
+    edge_results[[length(edge_results) + 1L]] <- selected_edges
+    map_results[[length(map_results) + 1L]] <- selected_map
+
+    # Exclude all assigned members from further family selection.
+    # Their selected edges and family assignments are already stored.
+    e <- e[
+      !(e$from %in% best$ids) &
+        !(e$to %in% best$ids),
+      , drop = FALSE
+    ]
+
+  } # End repeat loop
+  } # End original-family loop
+
+  list(
+    edges = if (length(edge_results)) {
+      dplyr::bind_rows(edge_results)
+    } else {
+      empty_edges
+    },
+
+    fam_map = if (length(map_results)) {
+      dplyr::bind_rows(map_results)
+    } else {
+      empty_map
+    }
   )
 }
 
@@ -1959,6 +2246,7 @@ settings_registry <- list(
   add_ppm2 = settings_spec("numericInput", "ms", min = 0),
   add_min_nm2 = settings_spec("numericInput", "ms", min = 0),
   add_strict_rt2 = settings_spec("prettyCheckbox", "ms"),
+  add_consistent_nm2 = settings_spec("prettyCheckbox", "ms"),
   add_prefer2 = settings_spec("prettyCheckbox", "ms"),
   add_preferred2 = settings_spec("selectizeInput", "ms", multiple = TRUE),
   add_prefer_pct2 = settings_spec("numericInput", "ms", min = 0, max = 100),
@@ -2741,7 +3029,33 @@ ui <- fluidPage(
           tags$hr(),
           h3(class = "highlight", "Global parsing settings"),
           uiOutput("global_controls0"),
-          materialSwitch("limit_table_preview", "Limit table previews", FALSE, status = "danger"),
+                    div(
+            style = "display: flex; align-items: center; margin-bottom: 12px;",
+            div(
+              style = "margin-bottom: -15px;",
+              materialSwitch("limit_table_preview", "Limit table previews", FALSE, status = "danger")
+            ),
+            actionButton(
+              inputId = "btn_limit_preview",
+              label = "?",
+              class = "btn-primary btn-xs",
+              style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: -5px;"
+            ),
+            tags$style(HTML("
+              .tooltip-inner {
+                text-align: left;
+                font-size: 16px;
+                max-width: 550px;
+              }
+            ")),
+            bsTooltip(
+              id = "btn_limit_preview",
+              title = "<b>Limit table previews</b><br><br>Display only the first rows and columns of preview tables to reduce memory use and improve responsiveness with large datasets<br><br>Calculations and downloaded results still use the full data",
+              placement = "right",
+              trigger = "click",
+              options = list(container = "body", html = TRUE)
+            )
+          ),
           conditionalPanel(
             condition = "input.limit_table_preview",
             helpText("Performance mode: limited table previews. Calculations are unchanged.")
@@ -2839,6 +3153,7 @@ ui <- fluidPage(
         ),
         
 mainPanel(
+  uiOutput("upload_tab_error"),
   conditionalPanel(
     condition = "!output.sharedUploaded",
 
@@ -2916,7 +3231,6 @@ mainPanel(
   ),
 
   # Existing upload outputs
-  uiOutput("upload_tab_error"),
   uiOutput("quick_stats_ui"),
   uiOutput("shared_header"),
   DTOutput("shared_preview"),
@@ -3233,7 +3547,7 @@ mainPanel(
     
             numericInput("iso_zmax2", "Max charge (z_max)", value = 3, min = 1, step = 1),
             numericInput("iso_n2",    "Max isotope order (n)", value = 1, min = 1, step = 1),
-            numericInput("iso_nd2",   "Dimer-series max n_d", value = 3, min = 1, step = 1)
+            numericInput("iso_nd2",   "Dimer-series max (n_d)", value = 3, min = 1, step = 1)
           ),
     
           tags$hr(),
@@ -3262,7 +3576,7 @@ mainPanel(
               ")),
               bsTooltip(
                 id = "btnla", 
-                title = "<b>Enable adduct filtering</b><br><br>Define polarity and minimal neutral mass<br><br>Uses m/z and RT shifts + correlation threshold to detect adduct features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead<br><br>Note: By default employs built-in Adducts list (see details in About Tab)<br><br>Note: we recommend to enable `Strict RT split inside clusters` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph<br><br>Note: we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms", 
+                title = "<b>Enable adduct filtering</b><br><br>Define polarity and minimal neutral mass<br><br>Uses m/z and RT shifts + correlation threshold to detect adduct features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead<br><br>Note: By default employs built-in Adducts list (see details in About Tab)<br><br>Note: we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph<br><br>Note: we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms<br><br>Note: enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved", 
                 placement = "right", 
                 trigger = "click", 
                 options = list(container = "body", html = TRUE)
@@ -3288,7 +3602,72 @@ mainPanel(
               numericInput("add_ppm2", "m/z tolerance (ppm)", value = 10, min = 0, step = 0.5)
             ),
             numericInput("add_min_nm2", "Minimum neutral mass", value = 50, min = 0, step = 1),
-            prettyCheckbox("add_strict_rt2", "Strict RT split inside clusters", T, icon = icon("check"), status = "primary", animation = "jelly"),
+            div(
+                  style = "display: flex; align-items: center; margin-bottom: 12px;",
+                  div(
+                    style = "margin-bottom: -15px;",
+                    prettyCheckbox(
+                      "add_consistent_nm2",
+                      "Consistent neutral mass",
+                      value = FALSE,
+                      icon = icon("check"),
+                      status = "primary",
+                      animation = "jelly"
+                    )
+                  ),
+                  actionButton(
+                    "btn_add_consistent_nm",
+                    label = "?",
+                    class = "btn-primary btn-xs",
+                    style = paste0(
+                      "border-radius: 50%; width: 22px; height: 22px; ",
+                      "padding: 0; line-height: 1; font-size: 12px; margin-left: -5px;"
+                    )
+                  ),
+                  bsTooltip(
+                    id = "btn_add_consistent_nm",
+                    title = paste0(
+  "After correlation and optional strict RT filtering, repeatedly select ",
+  "the largest connected subset compatible with one shared neutral mass.<br><br>",
+  "Each selected subset becomes a separate family, and its members ",
+  "are excluded from further family selection. ",
+  "Ties are resolved by mean correlation across unique matched pairs, ",
+  "then by the highest mean feature intensity.<br><br>",
+  "One representative is retained per family using the existing ",
+  "representative-selection settings. Unassigned features remain retained."
+),
+                    placement = "right",
+                    trigger = "click",
+                    options = list(container = "body", html = TRUE)
+                  )
+                ),
+                        div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("add_strict_rt2", "Strict RT control", TRUE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_add_strict_rt",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_add_strict_rt",
+                title = "<b>Strict RT control</b><br><br>Split candidate adduct clusters into subgroups whose total RT span does not exceed the defined RT tolerance, and remove connections between these subgroups<br><br>This prevents chains of connected features from grouping ions whose overall RT difference exceeds the tolerance<br><br>Note: we recommend enabling this option",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            ),
             div(style = "display: flex; align-items: center; margin-bottom: 12px;",
             div(
               style = "margin-bottom: -15px;",
@@ -3426,7 +3805,7 @@ mainPanel(
               ")),
               bsTooltip(
                 id = "btnlf", 
-                title = "<b>Enable in-source fragment filtering</b><br><br>Uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair<br><br>Note: we recommend to enable `Control intensity ratio` option, that check precursor / fragment intensity ratio<br><br>Note: we recommend, if possible, to enable `Require MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra", 
+                title = "<b>Enable in-source fragment filtering</b><br><br>Uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair<br><br>Note: we recommend to enable `Control intensity ratio` option, that check precursor / fragment intensity ratio<br><br>Note: we recommend, if possible, to enable `MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra", 
                 placement = "right", 
                 trigger = "click", 
                 options = list(container = "body", html = TRUE)
@@ -3436,7 +3815,33 @@ mainPanel(
             condition = "input.enable_isf2",
             numericInput("isf_cor2", HTML("Correlation &ge;"), value = 0.95, min = 0, max = 1, step = 0.01),
             numericInput("isf_rt2",  "rt tolerance (min)", value = 0.01, min = 0, step = 0.001),
-            prettyCheckbox("isf_control_int2", "Control intensity ratio", TRUE,icon = icon("check"), status = "primary", animation = "jelly"),
+                        div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("isf_control_int2", "Control intensity ratio", TRUE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_isf_control_int",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_isf_control_int",
+                title = "<b>Control intensity ratio</b><br><br>Accept candidate precursor/fragment pairs only when the fragment-to-precursor intensity ratio falls within the defined minimum and maximum limits<br><br>The higher-m/z feature is treated as the precursor and the lower-m/z feature as the fragment<br><br>When disabled, no intensity-ratio restriction is applied<br><br>Note: we recommend enabling this option",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            ),
             conditionalPanel(
               condition = "input.isf_control_int2",
               numericInput("isf_ratio_min2", HTML("frag/prec &ge;"), value = 0.001, min = 0, step = 0.001),
@@ -3446,7 +3851,7 @@ mainPanel(
                 style = "display:flex; align-items:center; margin-bottom:5px;",
                 div(style = "margin-bottom:-15px;",
                   prettyCheckbox(
-                    "isf_ms2_check2", "Require MS2 fragment match", TRUE,
+                    "isf_ms2_check2", "MS2 fragment match", TRUE,
                     icon = icon("check"), status = "primary", animation = "jelly")),
                 actionButton(
                   "btnisfms2", "?",
@@ -3465,7 +3870,7 @@ mainPanel(
                 title = paste0(
                   "<b>MS2-supported in-source fragment matching and filtering</b><br><br>",
                   "Upload the MGF file corresponding to the peak table, then specify the Feature ID field, m/z tolerance, and relative abundance threshold.<br><br>",
-                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in an MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br><br>",
+                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in at least one MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br><br>",
                   "<b>Important:</b> The <b>Feature ID</b> selected in the Upload tab must correspond to the values in the selected <b>MGF Feature ID field</b>."
                 ),
                 placement = "right",
@@ -3574,7 +3979,33 @@ mainPanel(
             ),
             numericInput("ring_min_anch2", "Min anchor intensity", value = 1e5, min = 0, step = 1000),
             numericInput("ring_ratio2", "Min fold difference (Anchor/Artifact)", value = 10, min = 1, step = 0.5),
-            prettyCheckbox("ring_bidirectional2", "Bidirectional search", FALSE, icon = icon("check"), status = "primary", animation = "jelly")
+                        div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("ring_bidirectional2", "Bidirectional search", FALSE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_ring_bidirectional",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_ring_bidirectional",
+                title = "<b>Bidirectional search</b><br><br>Search for lower-intensity ringing artifacts at both lower and higher m/z than the intense anchor ion<br><br>When disabled, only artifacts with higher m/z than the anchor ion are considered<br><br>Note: we recommend disabling this option unless artifacts are expected on both sides of the anchor ion",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            )
           ),
           
           tags$hr(),
@@ -4066,7 +4497,7 @@ mainPanel(
             fluidRow(
               column(6, 
                 prettyCheckbox("amd_min_enable", HTML("AMD &ge; (Da)"), TRUE, icon = icon("check"), status = "primary", animation = "jelly"),
-                conditionalPanel("input.amd_min_enable", numericInput("peak_amd_min", label = NULL, value = 0.00, min = -1, max = 1, step = 0.001))
+                conditionalPanel("input.amd_min_enable", numericInput("peak_amd_min", label = NULL, value = -0.50, min = -1, max = 1, step = 0.001))
               ),
               column(6, 
                 prettyCheckbox("amd_max_enable", HTML("AMD &le; (Da)"), TRUE, icon = icon("check"), status = "primary", animation = "jelly"),
@@ -5369,6 +5800,18 @@ server <- function(input, output, session) {
       )
     }, ignoreInit = TRUE, priority = 100)
   })
+  
+  observeEvent(
+  list(input$reset_ms, input$clear_shared),
+  {
+    shinyWidgets::updatePrettyCheckbox(
+      session,
+      "add_consistent_nm2",
+      value = FALSE
+    )
+  },
+  ignoreInit = TRUE
+)
   
   add_previous_polarity <- reactiveVal(NULL)
 
@@ -7287,10 +7730,21 @@ output$labels_table <- renderDT({
               from = peak_id,
               to   = i.peak_id,
               from_adduct = adduct,
-              to_adduct   = i.adduct
+              to_adduct   = i.adduct,
+            
+              # Shared NM interval for this particular pair of assignments.
+              nm_lo = pmax(nm_lo, i.nm_lo),
+              nm_hi = pmin(nm_hi, i.nm_hi)
             ) %>%
             dplyr::distinct()
     
+            # Preserve the original edge structure when the option is disabled.
+              if (!isTRUE(input$add_consistent_nm2)) {
+                hits <- hits %>%
+                  dplyr::select(-nm_lo, -nm_hi) %>%
+                  dplyr::distinct()
+              }
+            
           suppressWarnings(rm(pad_dt, hits_dt, pad)); gc()
           
           if (nrow(hits) > 0) {
@@ -7356,6 +7810,27 @@ output$labels_table <- renderDT({
                 )
               }) %>% dplyr::ungroup()
     
+            nm_excluded <- character(0)
+
+            if (isTRUE(input$add_consistent_nm2)) {
+            
+              original_members <- as.character(fam_map$peak_id)
+            
+              nm_result <- select_consistent_nm(
+                edges = edges_corr_rt,
+                fam_map = fam_map,
+                peaks = peaks
+              )
+            
+              edges_corr_rt <- nm_result$edges
+              fam_map <- nm_result$fam_map
+            
+              nm_excluded <- setdiff(
+                original_members,
+                fam_map$peak_id
+              )
+            }
+            
             # adduct annotation per peak (from/to lists)
             # adduct annotation per peak, based only on final correlated / strict-RT edges
               add_by_peak <- dplyr::bind_rows(
@@ -7405,8 +7880,12 @@ output$labels_table <- renderDT({
             in_family <- unique(fam_map$peak_id)
     
           fam_map_simple <- fam_map %>%
-            dplyr::select(peak_id, family_id) %>%
-            dplyr::distinct()
+          dplyr::select(
+            peak_id,
+            family_id,
+            dplyr::any_of("neutral_mass")
+          ) %>%
+          dplyr::distinct()
           
           add_tbl <- peaks %>%
             dplyr::left_join(group_map, by="peak_id") %>%
@@ -7420,6 +7899,7 @@ output$labels_table <- renderDT({
               keep_rep = tidyr::replace_na(keep_rep, FALSE),
               status = dplyr::case_when(
                 group_id == 0 ~ "kept (no group)",
+                peak_id %in% nm_excluded ~ "kept (outside selected NM family)",
                 !(peak_id %in% in_family) ~ "kept (no corr-family)",
                 keep_rep ~ "keep_rep",
                 TRUE ~ "filtered"
@@ -7513,17 +7993,8 @@ output$labels_table <- renderDT({
     
             # candidate pairs by RT proximity
             rt_pairs <- make_rt_pairs(pk, rt_tol = as.numeric(input$nl_rt2 %||% 0.002))
-            if (nrow(rt_pairs) > 0) {
-              X <- as.matrix(ds)
-              idx1 <- match(rt_pairs$Feature1, colnames(X))
-              idx2 <- match(rt_pairs$Feature2, colnames(X))
-              rt_pairs$r <- cor_for_pairs(X, idx1, idx2)
-              
-              rm(X); gc()
-              
-              rt_pairs <- rt_pairs %>% dplyr::filter(is.finite(r), r >= as.numeric(input$nl_cor2 %||% 0.95))
-    
-              if (nrow(rt_pairs) > 0) {
+             if (nrow(rt_pairs) > 0) {
+             if (nrow(nl_tbl) > 0) {
                 # add mz/rt + compute delta_mz
                 pkm <- pk %>% dplyr::select(Feature, mz, rt, peak_id)
                 pairs2 <- rt_pairs %>%
@@ -7559,13 +8030,49 @@ output$labels_table <- renderDT({
                 
                 suppressWarnings(rm(dt_pairs, dt_nl)); gc()
                 
-                hits <- tibble::as_tibble(hits_dt) %>%
+                hits <- tibble::as_tibble(hits_dt)
+                suppressWarnings(rm(hits_dt)); gc()
+
+                # Calculate correlation once per unique mass-matched pair.
+                pair_cor <- hits %>%
+                  dplyr::distinct(prec_id, frag_id)
+                pair_cor$r <- numeric(nrow(pair_cor))
+                
+                if (nrow(pair_cor) > 0) {
+                  X <- as.matrix(ds)
+                  idx1 <- match(
+                    unname(feat_by_pid[as.character(pair_cor$prec_id)]),
+                    colnames(X))
+                  idx2 <- match(
+                    unname(feat_by_pid[as.character(pair_cor$frag_id)]),
+                    colnames(X))
+                  pair_cor$r <- cor_for_pairs(X, idx1, idx2)
+                  rm(X); gc()
+                }
+
+                # Attach correlations to all matching neutral-loss annotations.
+                hits <- hits %>%
+                  dplyr::left_join(
+                    pair_cor,
+                    by = c("prec_id", "frag_id")
+                  ) %>%
+                  dplyr::filter(
+                    is.finite(r),
+                    r >= as.numeric(input$nl_cor2 %||% 0.95)
+                  ) %>%
                   dplyr::mutate(diff = abs(delta_mz - loss_mass)) %>%
                   dplyr::arrange(diff, dplyr::desc(r)) %>%
-                  dplyr::distinct(prec_id, frag_id, loss_name, .keep_all = TRUE) %>%
-                  dplyr::select(prec_id, frag_id, prec_mz, frag_mz, delta_mz, loss_name, loss_formula, loss_class, r, diff, delta_rt)
-    
-                suppressWarnings(rm(hits_dt)); gc()
+                  dplyr::distinct(
+                    prec_id, frag_id, loss_name,
+                    .keep_all = TRUE
+                  ) %>%
+                  dplyr::select(
+                    prec_id, frag_id, prec_mz, frag_mz,
+                    delta_mz, loss_name, loss_formula, loss_class,
+                    r, diff, delta_rt
+                  )
+
+                rm(pair_cor)
     
                 if (nrow(hits) > 0) {
 
@@ -8211,15 +8718,13 @@ output$labels_table <- renderDT({
       )
     )
   ) %>%
-    DT::formatRound(columns = c("mz"), digits = 4) %>%
+    DT::formatRound(columns = intersect(c("mz", "neutral_mass"), names(tbl_show)), digits = 4) %>%
     DT::formatRound(columns = c("intensity"), digits = 1) %>%
     DT::formatRound(columns = c("rt"), digits = 3) %>%
     formatStyle(
       "status",
-      backgroundColor = styleEqual(
-        c("kept (no group)", "kept (no corr-family)", "keep_rep", "filtered"),
-        c("#dff0d8", "#dff0d8", "#dff0d8", "#f2dede")
-      )
+      backgroundColor = styleEqual(c("kept (no group)","kept (no corr-family)","kept (outside selected NM family)","keep_rep","filtered"),
+         c("#dff0d8","#dff0d8","#dff0d8","#dff0d8","#f2dede"))
     )
 }, server = FALSE)
     
@@ -9439,7 +9944,7 @@ output$qc_labels_table <- renderDT({
     mz_vals <- suppressWarnings(as.numeric(df[[input$mz_col0]]))
     rt_vals <- suppressWarnings(as.numeric(df[[input$rt_col0]]))
     rmd_vals <- calculate_RMD(mz_vals)
-    amd_vals <- calculate_AMD(mz_vals, absolute = TRUE)
+    amd_vals <- calculate_AMD(mz_vals, absolute = FALSE)
 
     dd <- tibble::tibble(mz = mz_vals, RT = rt_vals, RMD = rmd_vals, AMD = amd_vals)
     dd <- dd[is.finite(dd$mz) & is.finite(dd$RT), , drop = FALSE]
@@ -9568,7 +10073,7 @@ output$qc_labels_table <- renderDT({
         fail_amd <- rep(FALSE, nrow(dd3))
         
         if (isTRUE(input$amd_min_enable)) {
-          amin <- input$peak_amd_min %||% 0.00
+          amin <- input$peak_amd_min %||% -0.50
           p_amd <- p_amd + geom_hline(yintercept = amin, color = "red", linetype = "dashed", linewidth = 1)
           fail_amd <- fail_amd | (dd3$AMD < amin)
         }
@@ -9807,7 +10312,7 @@ output$target_peak_match_table <- renderDT({
     if ("amd" %in% sel) {
       amd_pass_min <- rep(TRUE, before)
       amd_pass_max <- rep(TRUE, before)
-      amd_vals <- calculate_AMD(mzv, absolute = TRUE)
+      amd_vals <- calculate_AMD(mzv, absolute = FALSE)
       
       if (isTRUE(input$amd_min_enable)) {
         amin <- suppressWarnings(as.numeric(input$peak_amd_min))
@@ -10702,15 +11207,17 @@ br(),
                 tags$b("Note: "),"isotope/dimer family is determined by graph, thus, we recommend to keep the default value of n is 1, if you do not expect isotope patterns other than the regular 13C ladder."),
         tags$li(tags$b("Adducts:"), " define polarity and minimal neutral mass. By default employs built-in Adducts list (see details below). Uses m/z and RT shifts + correlation threshold to detect adducts features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead.",
                 tags$br(),
-                tags$b("Note: "),"we recommend to enable `Strict RT split inside clusters` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph.",
+                tags$b("Note: "),"we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph.",
                 tags$br(),
-                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms."),
+                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms.",
+                tags$br(),
+                tags$b("Note: "),"enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved."),
         tags$li(tags$b("Neutral Loses:"), " define polarity. By default employs built-in Neutral Losses list (see details below). Uses m/z and RT shifts + correlation threshold to detect neutral losses features and retains ion with the highest m/z in each pair."),
         tags$li(tags$b("In-Source Fragments:"), " uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair.", 
                 tags$br(),
                 tags$b("Note: "),"we recommend to enable `Control intensity ratio` option, that check precursor / fragment intensity ratio.",
                 tags$br(),
-                tags$b("Note: "),"we recommend, if possible, to enable `Require MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra"),
+                tags$b("Note: "),"we recommend, if possible, to enable `MS2 fragment match` option, that check if potential fragment is presented in associated precursor MS2 spectra"),
         tags$li(tags$b("Mispicked Ions:"), " uses m/z and RT shifts + correlation threshold to detect mispicked ions by graph and retains the most intense ion in each family and merges it with others.", 
                 tags$br(),
                 tags$b("Note: "),"we recommend using this filter with caution, and only if you expect poor integration. Be aware of incorrectly merging isomeric peaks."),
@@ -10753,7 +11260,7 @@ br(),
     div(class="highlight", HTML("Tip: <b>MS2-supported in-source fragment matching and filtering</b><br><br>",
                                 "<u>Provides the most specific ISF filtering by requiring MS2 support, reducing the risk of removing true signals. Requires MS2 spectra linked to peak IDs and therefore applies only to features with acquired MS2 data, making it potentially less sensitive than MS1-only filtering.</u><br><br>",
                   "Upload the MGF file corresponding to the peak table, then specify the Feature ID field, m/z tolerance, and relative abundance threshold.<br>",
-                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in an MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br>",
+                  "Candidate ISF relationships are retained only when the putative fragment m/z (at specified tolerance) is detected in at least one MS2 spectrum (at specified minimum relative abundance) of the precursor feature.<br>",
                   "<b>Important:</b> The <b>Feature ID</b> selected in the Upload tab must correspond to the values in the selected <b>MGF Feature ID field</b>.")),
     br(),
     div(
@@ -10780,7 +11287,7 @@ br(),
     <b>If only MS1 data is available:</b><br>
     We recommend running only the <b>Neutral Losses</b> search with default settings. This ensures accuracy and minimizes the risk of accidentally deleting closely co-eluting peaks. <i>Note: While using both NL and ISF on MS1 data can clean the peak table more aggressively, it increases the risk of removing valid co-eluting peaks.</i><br><br>
     <b>If MS2 data is available:</b><br>
-    We recommend running only the <b>In-Source Fragments</b> search, as it inherently covers neutral losses. Because MS2 fragmentation spectra provide much higher confidence (using the <b>Require MS2 fragment match</b> option), you can safely use an increased RT tolerance (for example, to <b>0.01 min</b>).
+    We recommend running only the <b>In-Source Fragments</b> search, as it inherently covers neutral losses. Because MS2 fragmentation spectra provide much higher confidence (using the <b>MS2 fragment match</b> option), you can safely use an increased RT tolerance (for example, to <b>0.01 min</b>).
 ")),
   br(),
       div(
@@ -10809,7 +11316,33 @@ For these cases, a more permissive isotope search can be performed by increasing
 Both <b>Mispicked Ion Merging</b> and <b>Saturated Ion Cleaning</b> can potentially be used to detect and remove additional isotope-like signals, heteroatom isotope patterns, or misaligned peaks. For refined isotope-like artifact search, <b>Saturated Ion Cleaning</b> can be used in <b>bidirectional mode</b> with a controlled intensity ratio and adjusted parameters, for example <b>m/z tolerance = 0.05 Da</b> and <b>minimum intensity = 10,000</b>.<br><br>
 Be aware that wide m/z tolerances increase the risk of incorrectly grouping unrelated coeluting compounds, such as lipid species differing only by the number of double bonds. Results from permissive isotope refinement should therefore be manually inspected.")),
   br(),
-      div(
+    div(
+  style = "
+    background-color: #f1e1ff;
+    border-left: 5px solid #9112f3;
+    padding: 10px 12px;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    font-size: 18px;
+    line-height: 1.45;
+  ",
+  HTML("
+    <span style='
+      color:#6f00b8;
+      font-weight:700;
+      font-size:18px;
+    '>
+    <i class='fa fa-lightbulb-o'></i> Pro tip: Conservative adduct grouping
+    </span><br><br>
+                                  We recommend using the default adduct library with <b>strict RT control</b> and preset <b>RT and m/z tolerances</b> as a starting point, adjusting the tolerances to the dataset. 
+       This approach aims to balance redundancy reduction with preservation of distinct metabolites. 
+       Nevertheless, distinct compounds may coelute, show highly correlated intensities, and exhibit mass differences compatible with adduct relationships. <br><br>
+       Optional <b>neutral-mass (NM) consistency</b> checking provides a more conservative grouping strategy by requiring each selected family to support a shared neutral mass, which is also reported in the adduct annotation table. 
+       However, this additional constraint may leave genuine redundancy unresolved when the library does not represent the relevant adducts or in-source fragments. NM checking may therefore preserve both distinct metabolites and redundant ions, rather than necessarily improving assignment accuracy. <br><br>
+       Alternatively, users seeking broader redundancy removal can supply a combined library of adduct and fragmentation rules, accepting a greater risk of incorrect assignments and removal of distinct metabolites.")),
+    br(),    
+    div(
   style = "
     background-color: #f1e1ff;
     border-left: 5px solid #9112f3;
@@ -10830,7 +11363,9 @@ Be aware that wide m/z tolerances increase the risk of incorrectly grouping unre
     </span><br><br>
                                   You can print and download a table describing any stage of MS filtration. These tables can be used for peak annotation purposes. <br><br>
                                   Adduct statistics table shows the frequency distribution for each determined adduct type and can be used to refine Adduct list.<br><br>
-                                  Adduct relationships are determined by neutral-mass calculation. Therefore, the algorithm evaluates all defined adduct, charge-state, and multimer combinations. However, neutral-mass matching alone does not always define one unique ion type. Different ion forms can produce compatible neutral masses and may therefore be grouped into the same ion family. For example, the algorithm may not always distinguish between a multiply charged ion, a multimer, or another compatible adduct relationship (e.g. with AcN). These assignments should be considered putative and manually checked when needed, using MS1 isotope spacing to confirm charge state and MS2 spectra to support multimer- or other adduct-related assignments.")),
+                                  Adduct relationships are determined by neutral-mass calculation. Therefore, all plausible assignments are retained. Accordingly, the neutral-mass-based algorithm does not always uniquely distinguish between compatible ion-form assignments, such as singly charged, multiply charged, multimeric, and solvent/adduct-related forms. Thus, a single feature may receive several plausible annotations simultaneously 
+                                  (e.g., [M+H]<sup>+</sup>, [M+2H]<sup>2+</sup>, [2M+H]<sup>+</sup>, or [M+AcN+H]<sup>+</sup>). These assignments should be considered putative and manually checked when needed, using MS1 isotope spacing to confirm charge state and MS2 spectra to support multimer- or other adduct-related assignments.
+                                  If `Consistent neutral mass` option is activated - shared proposed neutral mass is reported in the adduct annotation table.")),
           
     )
     )
