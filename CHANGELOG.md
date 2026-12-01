@@ -1,5 +1,11 @@
 # CHANGELOG :new:
 
+### **`Web Deployment`** 2026.03.01
+* 1st Shiny Deployment :clapper:
+
+<br>
+<br>
+
 ### **`V.1.0.0`** 2026.05.03
 * Initial Stable Release :rocket:
   
@@ -109,3 +115,12 @@
 - Added JSON saving/uploading for full MetaboCensoR functionality
 - Introducing full functionality as standalone R functions
 - Added Vignettes 
+
+<br>
+<br>
+
+### **`V.1.7.0`** 2026.12.01
+- Added consistent neutral mass control
+- Optimized operational order in NL search
+- Performance optimization for some tibble-based functions
+- Minor UI and documentation refinements
