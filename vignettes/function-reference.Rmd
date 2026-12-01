@@ -88,6 +88,7 @@ imported <- mc_prepare(
   token_index = 2
 )
 imported$sample_cols
+head(imported$table)
 print(imported)
 ```
 
@@ -138,7 +139,7 @@ imported$labels <- mc_labels_from_csv(
 Reference: [`mc_filter_blank()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_filter_blank.html), [`mc_plot_blank()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_plot_blank.html).
 
 `groups` is required: replace `"Blank"` with your blank group name(s).
-The default compares mean blank intensity against biological-group means.
+The default `mode = "mean_cutoff"` compares mean blank intensity against biological-group means.
 Use `mode = "drop_detected"` for the alternative detection-based rule.
 
 ```{r blank}
@@ -172,69 +173,70 @@ and adducts are enabled. An explicit filter vector overrides these flags.
 ms_options <- mc_ms_parameters(
 
   # ISOTOPE FILTERING
-  enable_iso2 = TRUE,
-  iso_cor2 = 0.8,
-  iso_rt2 = 0.01,
-  iso_tol_type2 = "da",
-  iso_mz_tol2 = 0.005,
-  iso_ppm2 = 10,
-  iso_zmax2 = 3,
-  iso_n2 = 1,
-  iso_nd2 = 3,
+  enable_iso = TRUE,
+  iso_cor = 0.8,
+  iso_rt = 0.01,
+  iso_tol_type = "da",
+  iso_mz_tol = 0.005,
+  iso_ppm = 10,
+  iso_zmax = 3,
+  iso_n = 1,
+  iso_nd = 3,
 
   # ADDUCT FILTERING
-  enable_add2 = TRUE,
-  add_pol2 = "positive",
-  add_cor2 = 0.8,
-  add_rt2 = 0.005,
-  add_tol_type2 = "da",
-  add_mz_tol2 = 0.005,
-  add_ppm2 = 10,
-  add_min_nm2 = 50,
-  add_strict_rt2 = TRUE,
-  add_prefer2 = FALSE,
-  add_preferred2 = NULL,
-  add_prefer_pct2 = 10,
+  enable_add = TRUE,
+  add_pol = "positive",
+  add_cor = 0.8,
+  add_rt = 0.005,
+  add_tol_type = "da",
+  add_mz_tol = 0.005,
+  add_ppm = 10,
+  add_min_nm = 50,
+  add_strict_rt = TRUE,
+  add_consistent_nm = FALSE,
+  add_prefer = FALSE,
+  add_preferred = NULL,
+  add_prefer_pct = 10,
 
   # NEUTRAL-LOSS FILTERING
-  enable_nl2 = FALSE,
-  nl_pol2 = "positive",
-  nl_cor2 = 0.95,
-  nl_rt2 = 0.002,
-  nl_tol_type2 = "da",
-  nl_mz_tol2 = 0.005,
-  nl_ppm2 = 10,
+  enable_nl = FALSE,
+  nl_pol = "positive",
+  nl_cor = 0.95,
+  nl_rt = 0.002,
+  nl_tol_type = "da",
+  nl_mz_tol = 0.005,
+  nl_ppm = 10,
 
   # IN-SOURCE FRAGMENT FILTERING
-  enable_isf2 = FALSE,
-  isf_cor2 = 0.95,
-  isf_rt2 = 0.01,
-  isf_control_int2 = TRUE,
-  isf_ratio_min2 = 0.001,
-  isf_ratio_max2 = 2.5,
-  isf_ms2_check2 = TRUE,
-  isf_ms2_rel2 = 1,
-  isf_ms2_mz_tol2 = 0.01,
+  enable_isf = FALSE,
+  isf_cor = 0.95,
+  isf_rt = 0.01,
+  isf_control_int = TRUE,
+  isf_ratio_min = 0.001,
+  isf_ratio_max = 2.5,
+  isf_ms2_check = TRUE,
+  isf_ms2_rel = 1,
+  isf_ms2_mz_tol = 0.01,
   isf_mgf_id_field = "acquisitionNum",
 
   # MISPICKED-ION FILTERING
-  enable_mis2 = FALSE,
-  mis_cor2 = 0.8,
-  mis_rt2 = 0.002,
-  mis_tol_type2 = "ppm",
-  mis_mz_tol2 = 0.005,
-  mis_ppm2 = 10,
+  enable_mis = FALSE,
+  mis_cor = 0.8,
+  mis_rt = 0.002,
+  mis_tol_type = "ppm",
+  mis_mz_tol = 0.005,
+  mis_ppm = 10,
 
   # RINGING/SATURATED-ION FILTERING
-  enable_ring2 = FALSE,
-  ring_cor2 = 0.8,
-  ring_rt2 = 0.05,
-  ring_tol_type2 = "da",
-  ring_mz_tol2 = 0.95,
-  ring_ppm2 = 500,
-  ring_min_anch2 = 1e+05,
-  ring_ratio2 = 10,
-  ring_bidirectional2 = FALSE
+  enable_ring = FALSE,
+  ring_cor = 0.8,
+  ring_rt = 0.05,
+  ring_tol_type = "da",
+  ring_mz_tol = 0.95,
+  ring_ppm = 500,
+  ring_min_anch = 1e+05,
+  ring_ratio = 10,
+  ring_bidirectional = FALSE
 )
 ```
 
@@ -245,7 +247,7 @@ The `ms_options` list above has the same values as the default `mc_ms_parameters
 ```{r ms-filter}
 after_ms <- mc_filter_ms(
   x = after_blank,
-  filters = NULL,
+  filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing"),
   parameters = ms_options,
   adducts = NULL,
   neutral_losses = NULL,
@@ -254,10 +256,10 @@ after_ms <- mc_filter_ms(
 ```
 
 To select filters explicitly, replace `filters = NULL` with, for example,
-`filters = c("isotopes", "adducts", "isf")`. ISF requires spectra when
-`isf_ms2_check2 = TRUE`. **Optional:** read an MGF before the call above and change
+`filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing")`. ISF requires spectra when
+`isf_ms2_check = TRUE`. **Optional:** read an MGF before the call above and change
 `spectra = NULL` to `spectra = spectra`. Match the MGF feature-ID field to your data.
-For MS1-only ISF, change `isf_ms2_check2` to `FALSE` in the parameter template.
+For MS1-only ISF, change `isf_ms2_check` to `FALSE` in the parameter template.
 Custom adduct and neutral-loss CSV paths or data frames replace their respective
 `NULL` arguments; see Reference for their required columns.
 
@@ -304,7 +306,7 @@ and biological groups in `groups`.
 ```{r qc}
 after_qc <- mc_filter_qc(
   x = after_ms,
-  filters = character(),
+  filters = c("zeros", "mean", "rsd", "dratio", "min"),
   mode = "group_any",
   groups = NULL,
   zero_metric = "count",
@@ -319,10 +321,17 @@ after_qc <- mc_filter_qc(
 head(after_qc$qc_tbl)
 head(after_qc$removed_ids$qc)
 
-# QC values and plots exist only when criteria were selected.
-if (!is.null(after_qc$qc_tbl) && nrow(after_qc$qc_tbl) > 0L) {
-  mc_plot_qc(x = after_qc, filters = NULL, interactive = TRUE)
-}
+# QC filters stats
+qc_stats <- after_qc$qc_tbl %>% 
+  dplyr::distinct(metric, Feature, keep) %>% 
+  dplyr::group_by(metric) %>% 
+  dplyr::summarise(
+    removed = sum(!keep),
+    .groups = "drop")
+qc_stats
+
+# QC filters plots
+mc_plot_qc(x = after_qc, filters = NULL, interactive = TRUE)
 ```
 
 `qc_tbl` contains metric values and decisions. `pass` is the group-level decision;
@@ -337,8 +346,8 @@ Reference: [`mc_peak_parameters()`](https://plyush1993.github.io/MetaboCensoR/re
 
 ### Complete peak parameter template
 
-No peak filters are selected by default. Set `peak_filters`, for example to
-`c("mz", "rt")`, to activate criteria. Enabled bounds apply only to selected
+No peak filters are selected by default. Replace `filters = NULL` in `peak_filters` with, for example,
+`c("mz", "rt", "rmd", "amd", "target")`, to activate criteria. Enabled bounds apply only to selected
 filters. RT is in minutes, RMD in ppm, and AMD in Da.
 
 ```{r peak-parameters}
@@ -368,7 +377,7 @@ peak_options <- mc_peak_parameters(
   # Absolute mass defect
   amd_min_enable = TRUE,
   amd_max_enable = TRUE,
-  peak_amd_min = 0,
+  peak_amd_min = -0.5,
   peak_amd_max = 0.5,
 
   # Target matching
@@ -385,7 +394,7 @@ peak_options <- mc_peak_parameters(
 ```{r peak-filter}
 after_peak <- mc_filter_peak(
   x = after_qc,
-  filters = NULL,
+  filters = c("mz", "rt", "rmd", "amd", "target"),
   parameters = peak_options,
   targets = NULL,
   target_text = NULL
@@ -394,15 +403,23 @@ head(after_peak$peak_tbl)
 head(after_peak$removed_ids$peak)
 head(after_peak$target_matches)
 
-# Plot selected properties, if any; target matching has no scatter plot.
-if (any(after_peak$peak$peak_filters %in% c("mz", "rt", "rmd", "amd"))) {
-  mc_plot_peak(
-    x = after_peak,
-    filters = NULL,
-    interactive = TRUE,
-    webgl = TRUE
-  )
-}
+# Peak filters stats
+peak_stats <- after_peak$peak_tbl %>% 
+  tidyr::pivot_longer(
+    cols = c(dplyr::starts_with("pass_"), keep),
+    names_to = "metric",
+    values_to = "pass") %>% 
+  dplyr::mutate(
+    metric = sub("^pass_", "", metric),
+    metric = dplyr::if_else(metric == "keep", "overall", metric)) %>% 
+  dplyr::group_by(metric) %>% 
+  dplyr::summarise(
+    removed = sum(!pass),
+    .groups = "drop")
+peak_stats
+
+# Peak filters plots
+mc_plot_peak(x = after_peak, filters = NULL, interactive = TRUE, webgl = TRUE)
 ```
 
 `peak_tbl` contains the features entering this stage, property values,
@@ -410,19 +427,6 @@ per-filter decisions, and the combined `keep` decision. `target_matches` contain
 target matches when applicable. To use targets, select `"target"` and supply a CSV
 or data frame in `targets` (columns `mz` and `rt`), or comma-separated rows in
 `target_text`. Both m/z and RT tolerances must be satisfied.
-
-**Optional:** inspect property distributions even with no peak filters selected.
-This explicitly changes the plotting argument from its default; inactive bounds
-are not drawn.
-
-```{r peak-distributions}
-mc_plot_peak(
-  x = after_peak,
-  filters = c("mz", "rt", "rmd", "amd"),
-  interactive = TRUE,
-  webgl = TRUE
-)
-```
 
 ## 7. Summarize and inspect the final result
 

@@ -231,14 +231,14 @@ peak.</p>
 <span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>              adduct_file, <span class="at">mode =</span> <span class="st">&quot;wb&quot;</span>)</span>
 <span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a>spectra <span class="ot">&lt;-</span> <span class="fu">mc_read_mgf</span>(mgf_file)</span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>ms_options <span class="ot">&lt;-</span> <span class="fu">mc_ms_parameters</span>(</span>
-<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">iso_rt2 =</span> <span class="fl">0.01</span>, <span class="at">iso_cor2 =</span> <span class="fl">0.80</span>,</span>
-<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">iso_tol_type2 =</span> <span class="st">&quot;da&quot;</span>, <span class="at">iso_mz_tol2 =</span> <span class="fl">0.005</span>,</span>
-<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">add_rt2 =</span> <span class="fl">0.005</span>, <span class="at">add_cor2 =</span> <span class="fl">0.80</span>,</span>
-<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">add_tol_type2 =</span> <span class="st">&quot;da&quot;</span>, <span class="at">add_mz_tol2 =</span> <span class="fl">0.005</span>,</span>
-<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">add_pol2 =</span> <span class="st">&quot;positive&quot;</span>,</span>
-<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">isf_rt2 =</span> <span class="fl">0.01</span>, <span class="at">isf_cor2 =</span> <span class="fl">0.95</span>,</span>
-<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="at">isf_ms2_check2 =</span> <span class="cn">TRUE</span>, <span class="at">isf_ms2_mz_tol2 =</span> <span class="fl">0.01</span>,</span>
-<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="at">isf_ms2_rel2 =</span> <span class="dv">1</span>, <span class="at">isf_mgf_id_field =</span> <span class="st">&quot;acquisitionNum&quot;</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">iso_rt =</span> <span class="fl">0.01</span>, <span class="at">iso_cor =</span> <span class="fl">0.80</span>,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">iso_tol_type =</span> <span class="st">&quot;da&quot;</span>, <span class="at">iso_mz_tol =</span> <span class="fl">0.005</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">add_rt =</span> <span class="fl">0.005</span>, <span class="at">add_cor =</span> <span class="fl">0.80</span>,</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  <span class="at">add_tol_type =</span> <span class="st">&quot;da&quot;</span>, <span class="at">add_mz_tol =</span> <span class="fl">0.005</span>,</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  <span class="at">add_pol =</span> <span class="st">&quot;positive&quot;</span>,</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  <span class="at">isf_rt =</span> <span class="fl">0.01</span>, <span class="at">isf_cor =</span> <span class="fl">0.95</span>,</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="at">isf_ms2_check =</span> <span class="cn">TRUE</span>, <span class="at">isf_ms2_mz_tol =</span> <span class="fl">0.01</span>,</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="at">isf_ms2_rel =</span> <span class="dv">1</span>, <span class="at">isf_mgf_id_field =</span> <span class="st">&quot;acquisitionNum&quot;</span></span>
 <span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>)</span>
 <span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>after_ms <span class="ot">&lt;-</span> <span class="fu">mc_filter_ms</span>(</span>
 <span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>  after_blank, <span class="at">filters =</span> <span class="fu">c</span>(<span class="st">&quot;isotopes&quot;</span>, <span class="st">&quot;adducts&quot;</span>, <span class="st">&quot;isf&quot;</span>),</span>
