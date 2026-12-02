@@ -7,6 +7,8 @@ output:
     toc: true
     toc_depth: 2
     self_contained: true
+    includes:
+      after_body: assets/copy-code.html
 vignette: >
   %\VignetteIndexEntry{Standalone functions: workflow and parameter templates}
   %\VignetteEngine{knitr::rmarkdown}
