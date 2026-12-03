@@ -1401,9 +1401,9 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
     if (!nrow(e)) next
 
     nm_family_number <- 0L
-    
+
     repeat {
-    
+
       if (!nrow(e)) break
 
     # Cache vectors and integer graph endpoints for this iteration.
@@ -1483,8 +1483,8 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       -ranking$n,
       -ranking$mean_r,
       -ranking$max_int,
+      -ranking$mass,
       ranking$key,
-      ranking$mass,
       method = "radix"
     )[1L]
 
@@ -2282,17 +2282,17 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
             nm_hi  = M + (tol_mz * z / mult)
           ) %>%
           dplyr::filter(is.finite(M), is.finite(nm_lo), is.finite(nm_hi), M > min_NM)
-    
+
         if (nrow(pad) > 0) {
           pad_dt <- data.table::as.data.table(pad)
           data.table::setkey(pad_dt, nm_lo, nm_hi)
-    
+
           hits_dt <- data.table::foverlaps(
             x = pad_dt, y = pad_dt,
             by.x = c("nm_lo","nm_hi"), by.y = c("nm_lo","nm_hi"),
             type = "any", nomatch = 0L
           )
-    
+
           hits <- tibble::as_tibble(hits_dt) %>%
             dplyr::filter(
               peak_id < i.peak_id,
@@ -2311,22 +2311,22 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               to   = i.peak_id,
               from_adduct = adduct,
               to_adduct   = i.adduct,
-            
+
               # Shared NM interval for this particular pair of assignments.
               nm_lo = pmax(nm_lo, i.nm_lo),
               nm_hi = pmin(nm_hi, i.nm_hi)
             ) %>%
             dplyr::distinct()
-    
+
             # Preserve the original edge structure when the option is disabled.
               if (!isTRUE(parameters$add_consistent_nm)) {
                 hits <- hits %>%
                   dplyr::select(-nm_lo, -nm_hi) %>%
                   dplyr::distinct()
               }
-            
+
           suppressWarnings(rm(pad_dt, hits_dt, pad)); gc()
-          
+
           if (nrow(hits) > 0) {
             # Correlation filter on edges
             X <- as.matrix(ds)
@@ -2335,22 +2335,22 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
             idx1 <- match(f1, colnames(X))
             idx2 <- match(f2, colnames(X))
             hits$r <- cor_for_pairs(X, idx1, idx2)
-    
+
             rm(X); gc()
-            
+
             hits_corr <- hits %>%
               dplyr::filter(is.finite(r), r >= as.numeric(parameters$add_cor %||% 0.80))
-    
+
             # Raw groups (all edges) + refined families (corr edges only)
             g_raw <- igraph::graph_from_data_frame(hits[,c("from","to")], directed = FALSE)
             memb_raw <- igraph::components(g_raw)$membership
             group_map <- tibble::tibble(peak_id = names(memb_raw), group_id = as.integer(memb_raw))
-            
+
             suppressWarnings(rm(g_raw, memb_raw)); gc()
-            
+
             # strict rt control
             if (isTRUE(parameters$add_strict_rt)) {
-              
+
               # 1. Assign strict RT group to each node within its broad group
               nodes_rt <- peaks %>%
                 dplyr::inner_join(group_map, by = "peak_id") %>%
@@ -2358,25 +2358,25 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                 dplyr::arrange(ret, .by_group = TRUE) %>%
                 dplyr::mutate(rt_group = split_rt_strict(ret, as.numeric(parameters$add_rt %||% 0.005))) %>%
                 dplyr::ungroup()
-              
+
               # 2. Filter hits_corr to ONLY keep edges where both nodes share the same strict RT group
               edges_corr_rt <- hits_corr %>%
-                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, group_id, rt_from = rt_group), 
+                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, group_id, rt_from = rt_group),
                                  by = c("from" = "peak_id")) %>%
-                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, rt_to = rt_group), 
+                dplyr::left_join(nodes_rt %>% dplyr::select(peak_id, rt_to = rt_group),
                                  by = c("to" = "peak_id")) %>%
                 dplyr::filter(!is.na(rt_from), !is.na(rt_to), rt_from == rt_to) %>%
                 dplyr::mutate(block = paste0(group_id, "_", rt_from))
-              
+
               suppressWarnings(rm(nodes_rt))
-              
+
             } else {
               # Fallback if strict RT control is turned off
               edges_corr_rt <- hits_corr %>%
                 dplyr::left_join(group_map, by = c("from" = "peak_id")) %>%
                 dplyr::mutate(block = as.character(group_id))
             }
-            
+
             fam_map <- edges_corr_rt %>%
               dplyr::group_by(block) %>%
               dplyr::group_modify(~{
@@ -2389,28 +2389,28 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                   family_id = paste0(.y$block, "_F", as.integer(memb))
                 )
               }) %>% dplyr::ungroup()
-    
+
             nm_excluded <- character(0)
 
             if (isTRUE(parameters$add_consistent_nm)) {
-            
+
               original_members <- as.character(fam_map$peak_id)
-            
+
               nm_result <- select_consistent_nm(
                 edges = edges_corr_rt,
                 fam_map = fam_map,
                 peaks = peaks
               )
-            
+
               edges_corr_rt <- nm_result$edges
               fam_map <- nm_result$fam_map
-            
+
               nm_excluded <- setdiff(
                 original_members,
                 fam_map$peak_id
               )
             }
-            
+
             # adduct annotation per peak (from/to lists)
             # adduct annotation per peak, based only on final correlated / strict-RT edges
               add_by_peak <- dplyr::bind_rows(
@@ -2470,10 +2470,10 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
             dplyr::any_of("neutral_mass")
           ) %>%
           dplyr::distinct()
-          
+
           add_tbl <- peaks %>%
             dplyr::left_join(group_map, by="peak_id") %>%
-            dplyr::left_join(fam_map_simple, by="peak_id") %>%   
+            dplyr::left_join(fam_map_simple, by="peak_id") %>%
             dplyr::left_join(add_by_peak, by="peak_id") %>%
             dplyr::left_join(reps, by="peak_id") %>%
             dplyr::mutate(
@@ -2490,7 +2490,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               )
             ) %>%
             dplyr::arrange(group_id, family_id, dplyr::desc(int))
-          
+
             result$add_table <- add_tbl
 
             del_pids <- add_tbl %>%
@@ -2576,26 +2576,26 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                     delta_mz = prec_mz - frag_mz,
                     delta_rt = abs(rt1 - rt2)
                   ) %>% dplyr::filter(is.finite(delta_mz), delta_mz > 0)
-    
+
                 tol_fun <- mz_tol_fun_factory(
                   type = parameters$nl_tol_type %||% "da",
                   mz_tol_da = as.numeric(parameters$nl_mz_tol %||% 0.005),
                   ppm = as.numeric(parameters$nl_ppm %||% 10)
                 )
-    
+
                 # range match via foverlaps
                 dt_pairs <- data.table::as.data.table(pairs2)
                 dt_pairs[, `:=`(lo = delta_mz - tol_fun(delta_mz), hi = delta_mz + tol_fun(delta_mz))]
                 dt_nl <- data.table::as.data.table(nl_tbl)
                 dt_nl[, `:=`(lo = loss_mass, hi = loss_mass)]
-    
+
                 data.table::setkey(dt_pairs, lo, hi)
                 data.table::setkey(dt_nl, lo, hi)
-    
+
                 hits_dt <- data.table::foverlaps(dt_pairs, dt_nl, type = "any", nomatch = 0L)
-                
+
                 suppressWarnings(rm(dt_pairs, dt_nl)); gc()
-                
+
                 hits <- tibble::as_tibble(hits_dt)
                 suppressWarnings(rm(hits_dt)); gc()
 
@@ -2603,7 +2603,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                 pair_cor <- hits %>%
                   dplyr::distinct(prec_id, frag_id)
                 pair_cor$r <- numeric(nrow(pair_cor))
-                
+
                 if (nrow(pair_cor) > 0) {
                   X <- as.matrix(ds)
                   idx1 <- match(
@@ -2639,7 +2639,7 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
                   )
 
                 rm(pair_cor)
-    
+
                 if (nrow(hits) > 0) {
 
   # Pairwise directional filtering:

@@ -1102,7 +1102,7 @@ mainPanel(
   "Each selected subset becomes a separate family, and its members ",
   "are excluded from further family selection. ",
   "Ties are resolved by mean correlation across unique matched pairs, ",
-  "then by the highest mean feature intensity.<br><br>",
+  "then by the highest mean feature intensity. If multiple neutral-mass interpretations remain equally supported, the highest candidate neutral mass is selected.<br><br>",
   "One representative is retained per family using the existing ",
   "representative-selection settings. Unassigned features remain retained."
 ),

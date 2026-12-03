@@ -1514,8 +1514,8 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       -ranking$n,
       -ranking$mean_r,
       -ranking$max_int,
+      -ranking$mass,
       ranking$key,
-      ranking$mass,
       method = "radix"
     )[1L]
 
