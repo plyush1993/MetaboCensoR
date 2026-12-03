@@ -1554,8 +1554,8 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       -ranking$n,
       -ranking$mean_r,
       -ranking$max_int,
+      -ranking$mass,
       ranking$key,
-      ranking$mass,
       method = "radix"
     )[1L]
 
@@ -3632,7 +3632,7 @@ mainPanel(
   "Each selected subset becomes a separate family, and its members ",
   "are excluded from further family selection. ",
   "Ties are resolved by mean correlation across unique matched pairs, ",
-  "then by the highest mean feature intensity.<br><br>",
+  "then by the highest mean feature intensity. If multiple neutral-mass interpretations remain equally supported, the highest candidate neutral mass is selected.<br><br>",
   "One representative is retained per family using the existing ",
   "representative-selection settings. Unassigned features remain retained."
 ),
@@ -11339,7 +11339,8 @@ Be aware that wide m/z tolerances increase the risk of incorrectly grouping unre
        This approach aims to balance redundancy reduction with preservation of distinct metabolites. 
        Nevertheless, distinct compounds may coelute, show highly correlated intensities, and exhibit mass differences compatible with adduct relationships. <br><br>
        Optional <b>neutral-mass (NM) consistency</b> checking provides a more conservative grouping strategy by requiring each selected family to support a shared neutral mass, which is also reported in the adduct annotation table. 
-       However, this additional constraint may leave genuine redundancy unresolved when the library does not represent the relevant adducts or in-source fragments. NM checking may therefore preserve both distinct metabolites and redundant ions, rather than necessarily improving assignment accuracy. <br><br>
+       However, this additional constraint may leave genuine redundancy unresolved when the available adduct definitions cannot explain all related features using a shared neutral mass but can connect them through successive pairwise relationships (e.g., repeated adduction, mixed solvent–metal adducts, or dimers).
+       NM checking may therefore preserve both distinct metabolites and redundant ions, rather than necessarily improving assignment accuracy. <br><br>
        Alternatively, users seeking broader redundancy removal can supply a combined library of adduct and fragmentation rules, accepting a greater risk of incorrect assignments and removal of distinct metabolites.")),
     br(),    
     div(
