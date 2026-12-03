@@ -73,6 +73,9 @@ Supported input types are `"mzmine"`, `"generic"`, `"xcms"`, and `"msdial"`.
 
 ```{r prepare}
 library(MetaboCensoR)
+library(dplyr)
+library(tidyr)
+
 peak_file <- system.file(
   "extdata", "orbi_iimn_gnps_quant.csv",
   package = "MetaboCensoR", mustWork = TRUE
@@ -282,6 +285,19 @@ head(after_ms$removed_ids$ms)
 head(after_ms$annot_tbls$iso_table)
 head(after_ms$annot_tbls$add_table)
 
+# Adduct frequency table
+adduct_stats <- after_ms$annot_tbls$add_table %>%
+  filter(!is.na(adducts), adducts != "none", nzchar(adducts)) %>%
+  select(peak_id, adducts) %>%
+  separate_rows(adducts, sep = ";\\s*") %>%
+  mutate(adduct_type = trimws(sub("\\s*->.*$", "", adducts))) %>%
+  filter(!is.na(adduct_type), nzchar(adduct_type), adduct_type != "none") %>%
+  distinct(peak_id, adduct_type) %>%
+  count(adduct_type, name = "Total Count") %>%
+  arrange(desc(`Total Count`)) %>%
+  rename(`Adduct Type` = adduct_type)
+head(adduct_stats)
+
 # Other subfilters (NULL if not run)
 head(after_ms$annot_tbls$nl_table)
 head(after_ms$annot_tbls$isf_table)
@@ -316,7 +332,7 @@ after_qc <- mc_filter_qc(
   mean_cutoff = 5000,
   rsd_cutoff = 30,
   min_cutoff = 1000,
-  qc_group = NULL,
+  qc_group = "Blank",
   dratio_cutoff = 50,
   labels = NULL
 )

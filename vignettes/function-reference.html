@@ -245,25 +245,28 @@ automatically. Set
 <code>&quot;mzmine&quot;</code>, <code>&quot;generic&quot;</code>, <code>&quot;xcms&quot;</code>, and
 <code>&quot;msdial&quot;</code>.</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(MetaboCensoR)</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a>peak_file <span class="ot">&lt;-</span> <span class="fu">system.file</span>(</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a>  <span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;orbi_iimn_gnps_quant.csv&quot;</span>,</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a>  <span class="at">package =</span> <span class="st">&quot;MetaboCensoR&quot;</span>, <span class="at">mustWork =</span> <span class="cn">TRUE</span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>)</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>imported <span class="ot">&lt;-</span> <span class="fu">mc_prepare</span>(</span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="at">data =</span> peak_file,</span>
-<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;mzmine&quot;</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>  <span class="at">sample_cols =</span> <span class="cn">NULL</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">sample_keywords =</span> <span class="cn">NULL</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">id_col =</span> <span class="cn">NULL</span>,</span>
-<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">mz_col =</span> <span class="cn">NULL</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">rt_col =</span> <span class="cn">NULL</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  <span class="at">labels =</span> <span class="cn">NULL</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  <span class="at">token_sep =</span> <span class="st">&quot;_&quot;</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  <span class="at">token_index =</span> <span class="dv">2</span></span>
-<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>)</span>
-<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>imported<span class="sc">$</span>sample_cols</span>
-<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="fu">head</span>(imported<span class="sc">$</span>table)</span>
-<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="fu">print</span>(imported)</span></code></pre></div>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">library</span>(tidyr)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>peak_file <span class="ot">&lt;-</span> <span class="fu">system.file</span>(</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>  <span class="st">&quot;extdata&quot;</span>, <span class="st">&quot;orbi_iimn_gnps_quant.csv&quot;</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>  <span class="at">package =</span> <span class="st">&quot;MetaboCensoR&quot;</span>, <span class="at">mustWork =</span> <span class="cn">TRUE</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>)</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a>imported <span class="ot">&lt;-</span> <span class="fu">mc_prepare</span>(</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a>  <span class="at">data =</span> peak_file,</span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a>  <span class="at">type =</span> <span class="st">&quot;mzmine&quot;</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>  <span class="at">sample_cols =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>  <span class="at">sample_keywords =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>  <span class="at">id_col =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>  <span class="at">mz_col =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a>  <span class="at">rt_col =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a>  <span class="at">labels =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a>  <span class="at">token_sep =</span> <span class="st">&quot;_&quot;</span>,</span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>  <span class="at">token_index =</span> <span class="dv">2</span></span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a>)</span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a>imported<span class="sc">$</span>sample_cols</span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="fu">head</span>(imported<span class="sc">$</span>table)</span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a><span class="fu">print</span>(imported)</span></code></pre></div>
 </div>
 <div id="assign-sample-groups" class="section level2">
 <h2>2. Assign sample groups</h2>
@@ -447,11 +450,24 @@ identity.</p>
 <span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>iso_table)</span>
 <span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>add_table)</span>
 <span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a></span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co"># Other subfilters (NULL if not run)</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>nl_table)</span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>isf_table)</span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>mis_table)</span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>ring_table)</span></code></pre></div>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co"># Adduct frequency table</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>adduct_stats <span class="ot">&lt;-</span> after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>add_table <span class="sc">%&gt;%</span></span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(adducts), adducts <span class="sc">!=</span> <span class="st">&quot;none&quot;</span>, <span class="fu">nzchar</span>(adducts)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  <span class="fu">select</span>(peak_id, adducts) <span class="sc">%&gt;%</span></span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  <span class="fu">separate_rows</span>(adducts, <span class="at">sep =</span> <span class="st">&quot;;</span><span class="sc">\\</span><span class="st">s*&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">adduct_type =</span> <span class="fu">trimws</span>(<span class="fu">sub</span>(<span class="st">&quot;</span><span class="sc">\\</span><span class="st">s*-&gt;.*$&quot;</span>, <span class="st">&quot;&quot;</span>, adducts))) <span class="sc">%&gt;%</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(adduct_type), <span class="fu">nzchar</span>(adduct_type), adduct_type <span class="sc">!=</span> <span class="st">&quot;none&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>  <span class="fu">distinct</span>(peak_id, adduct_type) <span class="sc">%&gt;%</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>  <span class="fu">count</span>(adduct_type, <span class="at">name =</span> <span class="st">&quot;Total Count&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="st">`</span><span class="at">Total Count</span><span class="st">`</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">Adduct Type</span><span class="st">`</span> <span class="ot">=</span> adduct_type)</span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="fu">head</span>(adduct_stats)</span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co"># Other subfilters (NULL if not run)</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>nl_table)</span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>isf_table)</span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>mis_table)</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>ring_table)</span></code></pre></div>
 </div>
 </div>
 <div id="apply-qc-filters" class="section level2">
@@ -482,7 +498,7 @@ group in <code>qc_group</code> and biological groups in
 <span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="at">mean_cutoff =</span> <span class="dv">5000</span>,</span>
 <span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  <span class="at">rsd_cutoff =</span> <span class="dv">30</span>,</span>
 <span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="at">min_cutoff =</span> <span class="dv">1000</span>,</span>
-<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="at">qc_group =</span> <span class="cn">NULL</span>,</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="at">qc_group =</span> <span class="st">&quot;Blank&quot;</span>,</span>
 <span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>  <span class="at">dratio_cutoff =</span> <span class="dv">50</span>,</span>
 <span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>  <span class="at">labels =</span> <span class="cn">NULL</span></span>
 <span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>)</span>
