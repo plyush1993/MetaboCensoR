@@ -6557,7 +6557,7 @@ Be aware that wide m/z tolerances increase the risk of incorrectly grouping unre
        This approach aims to balance redundancy reduction with preservation of distinct metabolites.
        Nevertheless, distinct compounds may coelute, show highly correlated intensities, and exhibit mass differences compatible with adduct relationships. <br><br>
        Optional <b>neutral-mass (NM) consistency</b> checking provides a more conservative grouping strategy by requiring each selected family to support a shared neutral mass, which is also reported in the adduct annotation table.
-       However, this additional constraint may leave genuine redundancy unresolved when the available adduct definitions cannot explain all related features using a shared neutral mass but can connect them through successive pairwise relationships (e.g., repeated adduction, mixed solvent–metal adducts, or dimers).
+       However, this additional constraint may leave genuine redundancy unresolved when related features are connected through successive pairwise relationships, but incomplete adduct definitions or accumulated mass deviations prevent a common neutral mass interval from being supported across the entire family.
        NM checking may therefore preserve both distinct metabolites and redundant ions, rather than necessarily improving assignment accuracy. <br><br>
        Alternatively, users seeking broader redundancy removal can supply a combined library of adduct and fragmentation rules, accepting a greater risk of incorrect assignments and removal of distinct metabolites.")),
     br(),
