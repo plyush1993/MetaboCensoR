@@ -450,24 +450,33 @@ identity.</p>
 <span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>iso_table)</span>
 <span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>add_table)</span>
 <span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a></span>
-<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co"># Adduct frequency table</span></span>
-<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>adduct_stats <span class="ot">&lt;-</span> after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>add_table <span class="sc">%&gt;%</span></span>
-<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(adducts), adducts <span class="sc">!=</span> <span class="st">&quot;none&quot;</span>, <span class="fu">nzchar</span>(adducts)) <span class="sc">%&gt;%</span></span>
-<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  <span class="fu">select</span>(peak_id, adducts) <span class="sc">%&gt;%</span></span>
-<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a>  <span class="fu">separate_rows</span>(adducts, <span class="at">sep =</span> <span class="st">&quot;;</span><span class="sc">\\</span><span class="st">s*&quot;</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">adduct_type =</span> <span class="fu">trimws</span>(<span class="fu">sub</span>(<span class="st">&quot;</span><span class="sc">\\</span><span class="st">s*-&gt;.*$&quot;</span>, <span class="st">&quot;&quot;</span>, adducts))) <span class="sc">%&gt;%</span></span>
-<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(adduct_type), <span class="fu">nzchar</span>(adduct_type), adduct_type <span class="sc">!=</span> <span class="st">&quot;none&quot;</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>  <span class="fu">distinct</span>(peak_id, adduct_type) <span class="sc">%&gt;%</span></span>
-<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>  <span class="fu">count</span>(adduct_type, <span class="at">name =</span> <span class="st">&quot;Total Count&quot;</span>) <span class="sc">%&gt;%</span></span>
-<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="st">`</span><span class="at">Total Count</span><span class="st">`</span>)) <span class="sc">%&gt;%</span></span>
-<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">Adduct Type</span><span class="st">`</span> <span class="ot">=</span> adduct_type)</span>
-<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a><span class="fu">head</span>(adduct_stats)</span>
-<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a></span>
-<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a><span class="co"># Other subfilters (NULL if not run)</span></span>
-<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>nl_table)</span>
-<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>isf_table)</span>
-<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>mis_table)</span>
-<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>ring_table)</span></code></pre></div>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a><span class="co"># Other subfilters (NULL if not run)</span></span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>nl_table)</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>isf_table)</span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>mis_table)</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a><span class="fu">head</span>(after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>ring_table)</span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a><span class="co"># Adduct frequency table</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>adduct_stats <span class="ot">&lt;-</span> after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>add_table <span class="sc">%&gt;%</span></span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(adducts), adducts <span class="sc">!=</span> <span class="st">&quot;none&quot;</span>, <span class="fu">nzchar</span>(adducts)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>  <span class="fu">select</span>(peak_id, adducts) <span class="sc">%&gt;%</span></span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>  <span class="fu">separate_rows</span>(adducts, <span class="at">sep =</span> <span class="st">&quot;;</span><span class="sc">\\</span><span class="st">s*&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">adduct_type =</span> <span class="fu">trimws</span>(<span class="fu">sub</span>(<span class="st">&quot;</span><span class="sc">\\</span><span class="st">s*-&gt;.*$&quot;</span>, <span class="st">&quot;&quot;</span>, adducts))) <span class="sc">%&gt;%</span></span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(adduct_type), <span class="fu">nzchar</span>(adduct_type), adduct_type <span class="sc">!=</span> <span class="st">&quot;none&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>  <span class="fu">distinct</span>(peak_id, adduct_type) <span class="sc">%&gt;%</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  <span class="fu">count</span>(adduct_type, <span class="at">name =</span> <span class="st">&quot;Total Count&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="st">`</span><span class="at">Total Count</span><span class="st">`</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">Adduct Type</span><span class="st">`</span> <span class="ot">=</span> adduct_type)</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a><span class="fu">head</span>(adduct_stats)</span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a><span class="co"># Neutral loss frequency table</span></span>
+<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a>nl_stats <span class="ot">&lt;-</span> after_ms<span class="sc">$</span>annot_tbls<span class="sc">$</span>nl_table <span class="sc">%&gt;%</span></span>
+<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a>  <span class="fu">select</span>(prec_feature, frag_feature, loss_name) <span class="sc">%&gt;%</span></span>
+<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a>  <span class="fu">distinct</span>(prec_feature, frag_feature, loss_name) <span class="sc">%&gt;%</span></span>
+<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a>  <span class="fu">count</span>(loss_name, <span class="at">name =</span> <span class="st">&quot;Total Count&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a>  <span class="fu">arrange</span>(<span class="fu">desc</span>(<span class="st">`</span><span class="at">Total Count</span><span class="st">`</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="st">`</span><span class="at">NL Type</span><span class="st">`</span> <span class="ot">=</span> loss_name)</span>
+<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a><span class="fu">head</span>(nl_stats)</span></code></pre></div>
 </div>
 </div>
 <div id="apply-qc-filters" class="section level2">

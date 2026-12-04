@@ -285,6 +285,12 @@ head(after_ms$removed_ids$ms)
 head(after_ms$annot_tbls$iso_table)
 head(after_ms$annot_tbls$add_table)
 
+# Other subfilters (NULL if not run)
+head(after_ms$annot_tbls$nl_table)
+head(after_ms$annot_tbls$isf_table)
+head(after_ms$annot_tbls$mis_table)
+head(after_ms$annot_tbls$ring_table)
+
 # Adduct frequency table
 adduct_stats <- after_ms$annot_tbls$add_table %>%
   filter(!is.na(adducts), adducts != "none", nzchar(adducts)) %>%
@@ -298,11 +304,14 @@ adduct_stats <- after_ms$annot_tbls$add_table %>%
   rename(`Adduct Type` = adduct_type)
 head(adduct_stats)
 
-# Other subfilters (NULL if not run)
-head(after_ms$annot_tbls$nl_table)
-head(after_ms$annot_tbls$isf_table)
-head(after_ms$annot_tbls$mis_table)
-head(after_ms$annot_tbls$ring_table)
+# Neutral loss frequency table
+nl_stats <- after_ms$annot_tbls$nl_table %>%
+  select(prec_feature, frag_feature, loss_name) %>%
+  distinct(prec_feature, frag_feature, loss_name) %>%
+  count(loss_name, name = "Total Count") %>%
+  arrange(desc(`Total Count`)) %>%
+  rename(`NL Type` = loss_name)
+head(nl_stats)
 ```
 
 ## 5. Apply QC filters
