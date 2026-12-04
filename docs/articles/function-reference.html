@@ -383,6 +383,12 @@ identity.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">iso_table</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">add_table</span><span class="op">)</span></span>
 <span></span>
+<span><span class="co"># Other subfilters (NULL if not run)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">nl_table</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">isf_table</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">mis_table</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">ring_table</span><span class="op">)</span></span>
+<span></span>
 <span><span class="co"># Adduct frequency table</span></span>
 <span><span class="va">adduct_stats</span> <span class="op">&lt;-</span> <span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">add_table</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/filter.html" class="external-link">filter</a></span><span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na</a></span><span class="op">(</span><span class="va">adducts</span><span class="op">)</span>, <span class="va">adducts</span> <span class="op">!=</span> <span class="st">"none"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nzchar</a></span><span class="op">(</span><span class="va">adducts</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
@@ -396,11 +402,14 @@ identity.</p>
 <span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>`Adduct Type` <span class="op">=</span> <span class="va">adduct_type</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">adduct_stats</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># Other subfilters (NULL if not run)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">nl_table</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">isf_table</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">mis_table</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">ring_table</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># Neutral loss frequency table</span></span>
+<span><span class="va">nl_stats</span> <span class="op">&lt;-</span> <span class="va">after_ms</span><span class="op">$</span><span class="va">annot_tbls</span><span class="op">$</span><span class="va">nl_table</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">prec_feature</span>, <span class="va">frag_feature</span>, <span class="va">loss_name</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/distinct.html" class="external-link">distinct</a></span><span class="op">(</span><span class="va">prec_feature</span>, <span class="va">frag_feature</span>, <span class="va">loss_name</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">count</a></span><span class="op">(</span><span class="va">loss_name</span>, name <span class="op">=</span> <span class="st">"Total Count"</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/arrange.html" class="external-link">arrange</a></span><span class="op">(</span><span class="fu"><a href="https://dplyr.tidyverse.org/reference/desc.html" class="external-link">desc</a></span><span class="op">(</span><span class="va">`Total Count`</span><span class="op">)</span><span class="op">)</span> <span class="op"><a href="https://magrittr.tidyverse.org/reference/pipe.html" class="external-link">%&gt;%</a></span></span>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/rename.html" class="external-link">rename</a></span><span class="op">(</span>`NL Type` <span class="op">=</span> <span class="va">loss_name</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">nl_stats</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
 <div class="section level2">
@@ -717,7 +726,9 @@ for <code>final</code>.</p>
 
   <div class="col-md-3 hidden-xs hidden-sm" id="pkgdown-sidebar">
 
-      </div>
+        <nav id="toc" data-toggle="toc"><h2 data-toc-skip>Contents</h2>
+    </nav>
+</div>
 
 </div>
 
