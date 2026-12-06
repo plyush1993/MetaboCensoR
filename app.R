@@ -11339,9 +11339,11 @@ Be aware that wide m/z tolerances increase the risk of incorrectly grouping unre
        This approach aims to balance redundancy reduction with preservation of distinct metabolites. 
        Nevertheless, distinct compounds may coelute, show highly correlated intensities, and exhibit mass differences compatible with adduct relationships. <br><br>
        Optional <b>neutral-mass (NM) consistency</b> checking provides a more conservative grouping strategy by requiring each selected family to support a shared neutral mass, which is also reported in the adduct annotation table. 
-       However, this additional constraint may leave genuine redundancy unresolved when related features are connected through successive pairwise relationships, but incomplete adduct definitions or accumulated mass deviations prevent a common neutral mass interval from being supported across the entire family.
+       However, this additional constraint may leave genuine redundancy unresolved when the specified adduct library connects related features only through pairwise assignments that imply different neutral masses.
        NM checking may therefore preserve both distinct metabolites and redundant ions, rather than necessarily improving assignment accuracy. <br><br>
-       Alternatively, users seeking broader redundancy removal can supply a combined library of adduct and fragmentation rules, accepting a greater risk of incorrect assignments and removal of distinct metabolites.")),
+       Alternatively, users seeking broader redundancy removal can supply a combined library of adduct and fragmentation rules, accepting a greater risk of incorrect assignments and removal of distinct metabolites. <br><br>
+       Putting all together, the extent of ion species connection and removal can be optimized by adjusting threshold stringency, neutral mass and/or strict RT controls, refining the lists of considered adducts, and choosing preferred ions. 
+       To facilitate this, MetaboCensoR provides a summary of all detected adducts within a dedicated table widget, allowing optimization of the adduct list based on frequency of occurrence.")),
     br(),    
     div(
   style = "
