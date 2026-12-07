@@ -342,8 +342,9 @@ overrides these flags.</p>
 <h3 id="apply-ms-filters">Apply MS filters<a class="anchor" aria-label="anchor" href="#apply-ms-filters"></a>
 </h3>
 <p>The <code>ms_options</code> list above has the same values as the
-default <code><a href="../reference/mc_ms_parameters.html">mc_ms_parameters()</a></code> call. Passing it explicitly
-makes the template editable.</p>
+default <code><a href="../reference/mc_ms_parameters.html">mc_ms_parameters()</a></code> call. To select filters
+explicitly, replace <code>filters = NULL</code> with, for example,
+<code>filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing")</code>.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">after_ms</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_filter_ms.html">mc_filter_ms</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">after_blank</span>,</span>
@@ -353,17 +354,18 @@ makes the template editable.</p>
 <span>  neutral_losses <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  spectra <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>To select filters explicitly, replace <code>filters = NULL</code>
-with, for example,
-<code>filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing")</code>.
-ISF requires spectra when <code>isf_ms2_check = TRUE</code>.
+<p>When enabling preferred ion selection in the adduct search, replace
+<code>add_prefer_ions = NULL</code> with, for example,
+<code>add_prefer_ions = c("M+H", "M+Na")</code>.</p>
+<p>Custom adduct and neutral loss CSV paths or data frames replace their
+respective <code>NULL</code> arguments; see Reference for their required
+columns.</p>
+<p>ISF requires spectra when <code>isf_ms2_check = TRUE</code>.
 <strong>Optional:</strong> read an MGF before the call above and change
 <code>spectra = NULL</code> to <code>spectra = spectra</code>. Match the
 MGF feature-ID field to your data. For MS1-only ISF, change
 <code>isf_ms2_check</code> to <code>FALSE</code> in the parameter
-template. Custom adduct and neutral-loss CSV paths or data frames
-replace their respective <code>NULL</code> arguments; see Reference for
-their required columns.</p>
+template.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">spectra</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/mc_read_mgf.html">mc_read_mgf</a></span><span class="op">(</span>path <span class="op">=</span> <span class="st">"your_spectra.mgf"</span><span class="op">)</span></span></code></pre></div>
 </div>
