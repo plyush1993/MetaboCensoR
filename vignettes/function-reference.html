@@ -413,8 +413,9 @@ overrides these flags.</p>
 <div id="apply-ms-filters" class="section level3">
 <h3>Apply MS filters</h3>
 <p>The <code>ms_options</code> list above has the same values as the
-default <code>mc_ms_parameters()</code> call. Passing it explicitly
-makes the template editable.</p>
+default <code>mc_ms_parameters()</code> call. To select filters
+explicitly, replace <code>filters = NULL</code> with, for example,
+<code>filters = c(&quot;isotopes&quot;, &quot;adducts&quot;, &quot;neutral_losses&quot;, &quot;isf&quot;, &quot;mispicked&quot;, &quot;ringing&quot;)</code>.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a>after_ms <span class="ot">&lt;-</span> <span class="fu">mc_filter_ms</span>(</span>
 <span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>  <span class="at">x =</span> after_blank,</span>
 <span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">filters =</span> <span class="fu">c</span>(<span class="st">&quot;isotopes&quot;</span>, <span class="st">&quot;adducts&quot;</span>, <span class="st">&quot;neutral_losses&quot;</span>, <span class="st">&quot;isf&quot;</span>, <span class="st">&quot;mispicked&quot;</span>, <span class="st">&quot;ringing&quot;</span>),</span>
@@ -423,17 +424,18 @@ makes the template editable.</p>
 <span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a>  <span class="at">neutral_losses =</span> <span class="cn">NULL</span>,</span>
 <span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a>  <span class="at">spectra =</span> <span class="cn">NULL</span></span>
 <span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a>)</span></code></pre></div>
-<p>To select filters explicitly, replace <code>filters = NULL</code>
-with, for example,
-<code>filters = c(&quot;isotopes&quot;, &quot;adducts&quot;, &quot;neutral_losses&quot;, &quot;isf&quot;, &quot;mispicked&quot;, &quot;ringing&quot;)</code>.
-ISF requires spectra when <code>isf_ms2_check = TRUE</code>.
+<p>When enabling preferred ion selection in the adduct search, replace
+<code>add_prefer_ions = NULL</code> with, for example,
+<code>add_prefer_ions = c(&quot;M+H&quot;, &quot;M+Na&quot;)</code>.</p>
+<p>Custom adduct and neutral loss CSV paths or data frames replace their
+respective <code>NULL</code> arguments; see Reference for their required
+columns.</p>
+<p>ISF requires spectra when <code>isf_ms2_check = TRUE</code>.
 <strong>Optional:</strong> read an MGF before the call above and change
 <code>spectra = NULL</code> to <code>spectra = spectra</code>. Match the
 MGF feature-ID field to your data. For MS1-only ISF, change
 <code>isf_ms2_check</code> to <code>FALSE</code> in the parameter
-template. Custom adduct and neutral-loss CSV paths or data frames
-replace their respective <code>NULL</code> arguments; see Reference for
-their required columns.</p>
+template.</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>spectra <span class="ot">&lt;-</span> <span class="fu">mc_read_mgf</span>(<span class="at">path =</span> <span class="st">&quot;your_spectra.mgf&quot;</span>)</span></code></pre></div>
 </div>
 <div id="inspect-ms-results" class="section level3">

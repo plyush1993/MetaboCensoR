@@ -247,7 +247,9 @@ ms_options <- mc_ms_parameters(
 
 ### Apply MS filters
 
-The `ms_options` list above has the same values as the default `mc_ms_parameters()` call. Passing it explicitly makes the template editable.
+The `ms_options` list above has the same values as the default `mc_ms_parameters()` call.
+To select filters explicitly, replace `filters = NULL` with, for example,
+`filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing")`. 
 
 ```{r ms-filter}
 after_ms <- mc_filter_ms(
@@ -260,13 +262,14 @@ after_ms <- mc_filter_ms(
 )
 ```
 
-To select filters explicitly, replace `filters = NULL` with, for example,
-`filters = c("isotopes", "adducts", "neutral_losses", "isf", "mispicked", "ringing")`. ISF requires spectra when
-`isf_ms2_check = TRUE`. **Optional:** read an MGF before the call above and change
+When enabling preferred ion selection in the adduct search, replace `add_prefer_ions = NULL` with, for example, `add_prefer_ions = c("M+H", "M+Na")`. 
+
+Custom adduct and neutral loss CSV paths or data frames replace their respective
+`NULL` arguments; see Reference for their required columns.
+
+ISF requires spectra when `isf_ms2_check = TRUE`. **Optional:** read an MGF before the call above and change
 `spectra = NULL` to `spectra = spectra`. Match the MGF feature-ID field to your data.
 For MS1-only ISF, change `isf_ms2_check` to `FALSE` in the parameter template.
-Custom adduct and neutral-loss CSV paths or data frames replace their respective
-`NULL` arguments; see Reference for their required columns.
 
 ```{r read-mgf}
 spectra <- mc_read_mgf(path = "your_spectra.mgf")
