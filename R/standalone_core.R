@@ -1488,6 +1488,7 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       mean_r = vapply(choices, function(x) x$mean_r, numeric(1)),
       max_int = vapply(choices, function(x) x$max_int, numeric(1)),
       key = vapply(choices, function(x) x$key, character(1)),
+      charge = vapply(choices, function(x) x$charge, numeric(1)),
       mass = vapply(choices, function(x) x$mass, numeric(1))
     )
 
