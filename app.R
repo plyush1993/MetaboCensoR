@@ -1527,6 +1527,17 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
 
         # Count correlation once per unique feature pair.
         pair_r <- r_values[rows][!duplicated(pair_keys[rows])]
+        
+        feature_charges <- split(
+          c(e$from_charge[rows], e$to_charge[rows]),
+          c(from[rows], to[rows])
+        )
+        
+        mean_charge <- mean(vapply(
+          feature_charges,
+          min,
+          numeric(1)
+        ))
 
         choices[[length(choices) + 1L]] <- list(
           ids = ids,
@@ -1535,6 +1546,7 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
           n = length(ids),
           mean_r = mean(pair_r),
           max_int = max(intensity[ids]),
+          charge = mean_charge,
           key = paste(sort(feature_id[ids]), collapse = "|")
         )
       }
@@ -1547,6 +1559,7 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       mean_r = vapply(choices, function(x) x$mean_r, numeric(1)),
       max_int = vapply(choices, function(x) x$max_int, numeric(1)),
       key = vapply(choices, function(x) x$key, character(1)),
+      charge = vapply(choices, function(x) x$charge, numeric(1)),
       mass = vapply(choices, function(x) x$mass, numeric(1))
     )
 
@@ -1554,6 +1567,7 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       -ranking$n,
       -ranking$mean_r,
       -ranking$max_int,
+      ranking$charge, 
       -ranking$mass,
       ranking$key,
       method = "radix"
@@ -3576,7 +3590,7 @@ mainPanel(
               ")),
               bsTooltip(
                 id = "btnla", 
-                title = "<b>Enable adduct filtering</b><br><br>Define polarity and minimal neutral mass<br><br>Uses m/z and RT shifts + correlation threshold to detect adduct features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead<br><br>Note: By default employs built-in Adducts list (see details in About Tab)<br><br>Note: we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph<br><br>Note: we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms<br><br>Note: enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved", 
+                title = "<b>Enable adduct filtering</b><br><br>Define polarity and minimal neutral mass<br><br>Uses m/z and RT shifts + correlation threshold to detect adduct features by graph and retains the most intense adduct in each family by default. When Preferred ions is enabled, a preferred ion within the allowed intensity difference can be retained instead<br><br>Note: By default employs built-in Adducts list (see details in About Tab)<br><br>Note: we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph<br><br>Note: enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved<br><br>Note: we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms", 
                 placement = "right", 
                 trigger = "click", 
                 options = list(container = "body", html = TRUE)
@@ -3602,6 +3616,33 @@ mainPanel(
               numericInput("add_ppm2", "m/z tolerance (ppm)", value = 10, min = 0, step = 0.5)
             ),
             numericInput("add_min_nm2", "Minimum neutral mass", value = 50, min = 0, step = 1),
+            div(
+              style = "display: flex; align-items: center; margin-bottom: 12px;",
+              div(
+                style = "margin-bottom: -15px;",
+                prettyCheckbox("add_strict_rt2", "Strict RT control", TRUE, icon = icon("check"), status = "primary", animation = "jelly")
+              ),
+              actionButton(
+                inputId = "btn_add_strict_rt",
+                label = "?",
+                class = "btn-primary btn-xs",
+                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
+              ),
+              tags$style(HTML("
+                .tooltip-inner {
+                  text-align: left;
+                  font-size: 16px;
+                  max-width: 550px;
+                }
+              ")),
+              bsTooltip(
+                id = "btn_add_strict_rt",
+                title = "<b>Strict RT control</b><br><br>Split candidate adduct clusters into subgroups whose total RT span does not exceed the defined RT tolerance, and remove connections between these subgroups<br><br>This prevents chains of connected features from grouping ions whose overall RT difference exceeds the tolerance<br><br>Note: we recommend enabling this option",
+                placement = "right",
+                trigger = "click",
+                options = list(container = "body", html = TRUE)
+              )
+            ),
             div(
                   style = "display: flex; align-items: center; margin-bottom: 12px;",
                   div(
@@ -3632,7 +3673,7 @@ mainPanel(
   "Each selected subset becomes a separate family, and its members ",
   "are excluded from further family selection. ",
   "Ties are resolved by mean correlation across unique matched pairs, ",
-  "then by the highest mean feature intensity. If multiple neutral-mass interpretations remain equally supported, the highest candidate neutral mass is selected.<br><br>",
+  "then by the highest mean feature intensity. If multiple neutral mass interpretations remain equally supported, preference is given to the lowest mean absolute charge across features, followed by the highest candidate neutral mass.<br><br>",
   "One representative is retained per family using the existing ",
   "representative-selection settings. Unassigned features remain retained."
 ),
@@ -3641,33 +3682,6 @@ mainPanel(
                     options = list(container = "body", html = TRUE)
                   )
                 ),
-                        div(
-              style = "display: flex; align-items: center; margin-bottom: 12px;",
-              div(
-                style = "margin-bottom: -15px;",
-                prettyCheckbox("add_strict_rt2", "Strict RT control", TRUE, icon = icon("check"), status = "primary", animation = "jelly")
-              ),
-              actionButton(
-                inputId = "btn_add_strict_rt",
-                label = "?",
-                class = "btn-primary btn-xs",
-                style = "border-radius: 50%; width: 22px; height: 22px; padding: 0; line-height: 1; font-size: 12px; margin-left: 8px; margin-top: 0px;"
-              ),
-              tags$style(HTML("
-                .tooltip-inner {
-                  text-align: left;
-                  font-size: 16px;
-                  max-width: 550px;
-                }
-              ")),
-              bsTooltip(
-                id = "btn_add_strict_rt",
-                title = "<b>Strict RT control</b><br><br>Split candidate adduct clusters into subgroups whose total RT span does not exceed the defined RT tolerance, and remove connections between these subgroups<br><br>This prevents chains of connected features from grouping ions whose overall RT difference exceeds the tolerance<br><br>Note: we recommend enabling this option",
-                placement = "right",
-                trigger = "click",
-                options = list(container = "body", html = TRUE)
-              )
-            ),
             div(style = "display: flex; align-items: center; margin-bottom: 12px;",
             div(
               style = "margin-bottom: -15px;",
@@ -7731,6 +7745,8 @@ output$labels_table <- renderDT({
               to   = i.peak_id,
               from_adduct = adduct,
               to_adduct   = i.adduct,
+              from_charge = z,
+              to_charge   = i.z,
             
               # Shared NM interval for this particular pair of assignments.
               nm_lo = pmax(nm_lo, i.nm_lo),
@@ -11209,9 +11225,9 @@ br(),
                 tags$br(),
                 tags$b("Note: "),"we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph.",
                 tags$br(),
-                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms.",
+                tags$b("Note: "),"enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved.",
                 tags$br(),
-                tags$b("Note: "),"enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved."),
+                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms."),
         tags$li(tags$b("Neutral Loses:"), " define polarity. By default employs built-in Neutral Losses list (see details below). Uses m/z and RT shifts + correlation threshold to detect neutral losses features and retains ion with the highest m/z in each pair."),
         tags$li(tags$b("In-Source Fragments:"), " uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair.", 
                 tags$br(),
@@ -11558,6 +11574,11 @@ div(
        <a href="https://github.com/plyush1993/MetaboCensoR" target="_blank"
           style="color:#ffcc00; font-weight:700; text-decoration:none;">
           GitHub
+       </a>')),
+      tags$li(HTML('R functions:&nbsp;
+       <a href="https://plyush1993.github.io/MetaboCensoR/index.html" target="_blank"
+          style="color:#ffcc00; font-weight:700; text-decoration:none;">
+          GitHub Pages
        </a>')),
       tags$li(HTML('Examples & Benchmarking:&nbsp;
        <a href="https://github.com/plyush1993/MetaboCensoR_Examples" target="_blank"
