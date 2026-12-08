@@ -1457,6 +1457,17 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
         # Count correlation once per unique feature pair.
         pair_r <- r_values[rows][!duplicated(pair_keys[rows])]
 
+        feature_charges <- split(
+          c(e$from_charge[rows], e$to_charge[rows]),
+          c(from[rows], to[rows])
+        )
+
+        mean_charge <- mean(vapply(
+          feature_charges,
+          min,
+          numeric(1)
+        ))
+
         choices[[length(choices) + 1L]] <- list(
           ids = ids,
           rows = rows,
@@ -1464,6 +1475,7 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
           n = length(ids),
           mean_r = mean(pair_r),
           max_int = max(intensity[ids]),
+          charge = mean_charge,
           key = paste(sort(feature_id[ids]), collapse = "|")
         )
       }
@@ -1483,6 +1495,7 @@ select_consistent_nm <- function(edges, fam_map, peaks) {
       -ranking$n,
       -ranking$mean_r,
       -ranking$max_int,
+      ranking$charge,
       -ranking$mass,
       ranking$key,
       method = "radix"
@@ -2311,6 +2324,8 @@ ms_engine <- function(ds, ft, parameters, adduct_table = NULL,
               to   = i.peak_id,
               from_adduct = adduct,
               to_adduct   = i.adduct,
+              from_charge = z,
+              to_charge   = i.z,
 
               # Shared NM interval for this particular pair of assignments.
               nm_lo = pmax(nm_lo, i.nm_lo),

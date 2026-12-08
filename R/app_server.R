@@ -2949,6 +2949,8 @@ output$labels_table <- renderDT({
               to   = i.peak_id,
               from_adduct = adduct,
               to_adduct   = i.adduct,
+              from_charge = z,
+              to_charge   = i.z,
 
               # Shared NM interval for this particular pair of assignments.
               nm_lo = pmax(nm_lo, i.nm_lo),
@@ -6427,9 +6429,9 @@ br(),
                 tags$br(),
                 tags$b("Note: "),"we recommend to enable `Strict RT control` option, that check that adducts always fulfill defined rt tolerance even after grouping by graph.",
                 tags$br(),
-                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms.",
+                tags$b("Note: "),"enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved.",
                 tags$br(),
-                tags$b("Note: "),"enable `Consistent neutral mass` option when prioritizing conservative grouping and feature preservation; some genuine redundancy may remain unresolved."),
+                tags$b("Note: "),"we recommend to enable `Preferred ions` option only if you have a specific reason to prioritize certain ion forms."),
         tags$li(tags$b("Neutral Loses:"), " define polarity. By default employs built-in Neutral Losses list (see details below). Uses m/z and RT shifts + correlation threshold to detect neutral losses features and retains ion with the highest m/z in each pair."),
         tags$li(tags$b("In-Source Fragments:"), " uses RT shifts + correlation threshold to detect in-source fragment features and retains ion with the highest m/z in each pair.",
                 tags$br(),
@@ -6776,6 +6778,11 @@ div(
        <a href="https://github.com/plyush1993/MetaboCensoR" target="_blank"
           style="color:#ffcc00; font-weight:700; text-decoration:none;">
           GitHub
+       </a>')),
+      tags$li(HTML('R functions:&nbsp;
+       <a href="https://plyush1993.github.io/MetaboCensoR/index.html" target="_blank"
+          style="color:#ffcc00; font-weight:700; text-decoration:none;">
+          GitHub Pages
        </a>')),
       tags$li(HTML('Examples & Benchmarking:&nbsp;
        <a href="https://github.com/plyush1993/MetaboCensoR_Examples" target="_blank"
