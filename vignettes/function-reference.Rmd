@@ -61,7 +61,7 @@ filter-specific results.
   `mc_final_table()`, `mc_write_table()` and `mc_export()` default to
   `format = "input"`, restoring the original input-table layout.
 
-## 1. Prepare the peak table
+## 1. Prepare the data (peak table & spectra mgf)
 
 Reference: [`mc_prepare()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_prepare.html).
 
@@ -95,6 +95,16 @@ imported <- mc_prepare(
 imported$sample_cols
 head(imported$table)
 print(imported)
+```
+
+The bundled mgf provides a convenient starting point. Replace `mgf_file` with your own MGF path.
+
+```{r prepare mgf}
+mgf_file <- tempfile(fileext = ".mgf")
+download.file(
+  "https://raw.githubusercontent.com/plyush1993/MetaboCensoR_Examples/main/orbi/orbi_iimn_gnps.mgf",
+  destfile = mgf_file, mode = "wb")
+spectra <- mc_read_mgf(mgf_file)
 ```
 
 ## 2. Assign sample groups
@@ -268,7 +278,7 @@ Custom adduct and neutral loss CSV paths or data frames replace their respective
 `NULL` arguments; see Reference for their required columns.
 
 ISF requires spectra when `isf_ms2_check = TRUE`. **Optional:** read an MGF before the call above and change
-`spectra = NULL` to `spectra = spectra`. Match the MGF feature-ID field to your data.
+`spectra = NULL` to `spectra = spectra`. Match the MGF feature-ID field to your data (common default `acquisitionNum`).
 For MS1-only ISF, change `isf_ms2_check` to `FALSE` in the parameter template.
 
 ```{r read-mgf}
@@ -500,7 +510,7 @@ mc_summary(x = alternative_blank)
 setdiff(after_blank$removed_ids$blank, alternative_blank$removed_ids$blank)
 ```
 
-## 8. Export tables and matching spectra
+## 8. Export tables and matched spectra
 
 Reference: [`mc_export()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_export.html), [`mc_write_table()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_write_table.html), [`mc_filter_mgf()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_filter_mgf.html), [`mc_write_mgf()`](https://plyush1993.github.io/MetaboCensoR/reference/mc_write_mgf.html).
 
@@ -523,8 +533,8 @@ head(output$table)
 ```
 
 **Optional: write the table and matching MGF together.** This is an adaptation
-of the default template. It requires `spectra` from the MGF import block and a
-correct correspondence between feature IDs and `id_field`.
+of the default template. It requires `spectra` from the MGF import block (function `mc_read_mgf`) and a
+correct correspondence between feature IDs (argument `match_col`, common default `NULL` ) and `id_field` (common default `acquisitionNum`).
 
 ```{r export-files}
 output_dir <- "MetaboCensoR_results"
@@ -624,4 +634,3 @@ after_run <- mc_run(
 mc_summary(x = after_run)
 mc_plot_summary(x = after_run, interactive = TRUE)
 ```
-
