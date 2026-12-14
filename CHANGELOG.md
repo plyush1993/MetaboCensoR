@@ -124,3 +124,4 @@
 - Optimized operational order in NL search
 - Performance optimization for some tibble-based functions
 - Minor UI and documentation refinements
+- Fixing 3M-H adduct calculation
