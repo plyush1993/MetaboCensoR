@@ -116,12 +116,19 @@
 <p>Neutral-loss tables require <code>Accurate Mass</code> and <code>Neutral Loss</code>. Optional <code>Pos</code> and <code>Neg</code> columns restrict definitions by polarity; <code>Formula</code> and <code>substructure or compound class</code> provide extra annotations.</p>
 <p>Use <code>isf_ms2_check = FALSE</code> explicitly for MS1-only ISF filtering. Otherwise provide spectra with IDs matching the peak table. See <code><a href="mc_ms_parameters.html">mc_ms_parameters()</a></code> for all tolerances and switches.</p>
 <p>Each filtering stage can be used once per result object. To change its settings, start again from the object saved before that stage. Separate stages may be called in any order; each receives only the features retained so far.</p>
+<p>For details on the mass definitions used in isotope, adduct, and neutral loss searches, see the <strong>References</strong> section.</p>
     </div>
     <div id="value">
     <h2>Value</h2>
     <p>The updated result with retained <code>table</code>, <code>removed_ids$ms</code>, and updated <code>counts</code>. <code>ms$counts</code> reports sequential removal counts by subfilter; <code>ms$isf_status</code> records ISF processing status.</p>
 <p><code>annot_tbls</code> contains <code>iso_table</code>, <code>add_table</code>, <code>nl_table</code>, <code>isf_table</code>, <code>mis_table</code>, and <code>ring_table</code>. These tables describe feature relationships, masses/retention times, correlation evidence, and retention status where applicable. Tables may be NULL when a step is disabled or yields no annotation table; inspect names before subsetting columns. Annotation rows are not necessarily one row per removed feature. With neutral-mass consistency enabled, <code>add_table</code> also reports the selected family's <code>neutral_mass</code>; features left unassigned are marked <code>"kept (outside selected NM family)"</code>. An adduct frequency table can be derived from <code>add_table</code>, as shown in the <code>vignette</code>.</p>
 <p><code>merge_map</code> records mispicked-feature merges when produced. Spectra are not stored in the result; keep the supplied Spectra object for later export.</p>
+    </div>
+    <div id="references">
+    <h2>References</h2>
+    <p><a href="https://github.com/plyush1993/MetaboCensoR/blob/main/Isotopes&amp;Dimers.md" class="external-link">Isotope and dimer mass shifts</a>.
+<a href="https://github.com/plyush1993/MetaboCensoR/blob/main/AdductLists.md" class="external-link">Adduct lists</a>.
+<a href="https://github.com/plyush1993/MetaboCensoR/blob/main/NeutralLossesLists.md" class="external-link">Neutral loss lists</a>.</p>
     </div>
     <div id="see-also">
     <h2>See also</h2>
