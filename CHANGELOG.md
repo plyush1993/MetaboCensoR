@@ -125,3 +125,4 @@
 - Performance optimization for some tibble-based functions
 - Minor UI and documentation refinements
 - Fixing 3M-H adduct calculation
+- Added extended Neutral Losses List in repo & description
