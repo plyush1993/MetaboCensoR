@@ -272,7 +272,7 @@ after_ms <- mc_filter_ms(
 )
 ```
 
-When enabling preferred ion selection in the adduct search, replace `add_prefer_ions = NULL` with, for example, `add_prefer_ions = c("M+H", "M+Na")`. 
+To enable preferred-ion selection in the adduct search, set `add_prefer = TRUE` and replace `add_preferred = NULL` with, for example, `add_preferred = c("M+H", "M+Na")`.
 
 Custom adduct and neutral loss CSV paths or data frames replace their respective
 `NULL` arguments; see Reference for their required columns.
