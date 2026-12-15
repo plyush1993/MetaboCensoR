@@ -362,9 +362,10 @@ explicitly, replace <code>filters = NULL</code> with, for example,
 <span>  neutral_losses <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  spectra <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>When enabling preferred ion selection in the adduct search, replace
-<code>add_prefer_ions = NULL</code> with, for example,
-<code>add_prefer_ions = c("M+H", "M+Na")</code>.</p>
+<p>To enable preferred-ion selection in the adduct search, set
+<code>add_prefer = TRUE</code> and replace
+<code>add_preferred = NULL</code> with, for example,
+<code>add_preferred = c("M+H", "M+Na")</code>.</p>
 <p>Custom adduct and neutral loss CSV paths or data frames replace their
 respective <code>NULL</code> arguments; see Reference for their required
 columns.</p>
