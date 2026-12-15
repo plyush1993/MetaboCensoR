@@ -6474,7 +6474,9 @@ br(),
       tags$a(href = "https://pubs.acs.org/doi/10.1021/ac502818e", "[3]", target = "_blank"),
       " and available ",
       tags$a(href = "https://github.com/plyush1993/MetaboCensoR/blob/main/neutral%20loss%20data%20(MS1FA%20%26%20Fiehn).csv", "here", target = "_blank"),
-      "."
+      ". For an extended list of neutral losses, please refer to the ",
+      tags$a(href = "https://github.com/plyush1993/MetaboCensoR/blob/main/NeutralLossesLists.md", "Neutral Losses Lists", target = "_blank"),
+      "and 'neutral loss data*.csv' files located in the root GitHub directory."
     ),
     br(),
     div(class="highlight", HTML("Tip: <b>MS2-supported in-source fragment matching and filtering</b><br><br>",
