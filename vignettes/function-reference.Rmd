@@ -285,6 +285,8 @@ For MS1-only ISF, change `isf_ms2_check` to `FALSE` in the parameter template.
 spectra <- mc_read_mgf(path = "your_spectra.mgf")
 ```
 
+For details on the mass definitions used in MS filtering, see the corresponding reference lists for [isotopes and dimers](https://github.com/plyush1993/MetaboCensoR/blob/main/Isotopes&Dimers.md), [adducts](https://github.com/plyush1993/MetaboCensoR/blob/main/AdductLists.md), and [neutral losses](https://github.com/plyush1993/MetaboCensoR/blob/main/NeutralLossesLists.md).
+
 ### Inspect MS results
 
 Annotation tables describe inferred ion relationships. A table can be `NULL` when its subfilter was not run. These assignments support redundancy reduction and do not by themselves establish compound identity.
