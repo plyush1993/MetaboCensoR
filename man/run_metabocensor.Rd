@@ -11,7 +11,7 @@ run_metabocensor(max_size_gb = 5, ...)
 }
 \description{
 Run the MetaboCensoR Application locally. Shiny deployment
-\href{https://plyush1993.shinyapps.io/metabocensor/}{here}.
+\href{https://plyush1993-metabocensor.share.connect.posit.cloud/}{here}.
 }
 \references{
 Plyushchenko I.V. & Luzzatto-Knaan T. "MetaboCensoR: A Shiny Application for Data Filtering in Untargeted LC-MS Metabolomics to Enhance Interpretability" bioRxiv 2026.07.02.735197
