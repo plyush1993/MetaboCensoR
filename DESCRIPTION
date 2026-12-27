@@ -44,5 +44,5 @@ VignetteBuilder: knitr
 biocViews: MassSpectrometry, Metabolomics
 Depends: 
     R (>= 4.1.2)
-URL: https://github.com/plyush1993/MetaboCensoR, https://plyush1993.shinyapps.io/metabocensor/
+URL: https://github.com/plyush1993/MetaboCensoR, https://plyush1993-metabocensor.share.connect.posit.cloud/
 BugReports: https://github.com/plyush1993/MetaboCensoR/issues
