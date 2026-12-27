@@ -119,10 +119,11 @@
 <br>
 <br>
 
-### **`V.1.7.0`** 2026.12.01
+### **`V.1.7.0`** 2026.12.27
 - Added consistent neutral mass control
 - Optimized operational order in NL search
 - Performance optimization for some tibble-based functions
-- Minor UI and documentation refinements
 - Fixing 3M-H adduct calculation
 - Added extended Neutral Losses List in repo & description
+- Updating links from *shinyapps.io* to *connect.posit.cloud*
+- Minor UI and documentation refinements
