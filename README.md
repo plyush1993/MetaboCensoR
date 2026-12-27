@@ -35,7 +35,7 @@ Check compatibility with [`input examples`](https://github.com/plyush1993/Metabo
 
 ### Launch the App :rocket:
 **Shiny Web Deployment**<br>
-[**`plyush1993.shinyapps.io/MetaboCensoR`**](https://plyush1993.shinyapps.io/MetaboCensoR/) <br><br>
+[**`plyush1993-metabocensor.share.connect.posit.cloud`**](https://plyush1993-metabocensor.share.connect.posit.cloud/) <br><br>
 **Install Locally**<br>
 
 ```r
