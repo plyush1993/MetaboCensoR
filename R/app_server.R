@@ -6290,7 +6290,7 @@ output$help_body <- renderUI({
     <span style='color:#d96f00; font-weight:700; font-size:18px;'>
       <i class='fa fa-server'></i> Memory limit
     </span><br>
-    The Web version of <i>MetaboCensoR</i> is limited to <b>1 GB</b> of memory.
+    The Web version of <i>MetaboCensoR</i> is limited to <b>4 GB</b> of memory.
     For large datasets or memory-intensive analyses, we recommend activating the <b>Limit table previews</b> option and running <i>MetaboCensoR</i> locally.<br>
     <a href='https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket'
        target='_blank' style='font-weight:700; color:#d96f00;'>
@@ -6350,7 +6350,7 @@ br(),
     <span style='color:#d96f00; font-weight:700; font-size:18px;'>
       <i class='fa fa-server'></i> Memory limit
     </span><br>
-    The Web version of <i>MetaboCensoR</i> is limited to <b>1 GB</b> of memory.
+    The Web version of <i>MetaboCensoR</i> is limited to <b>4 GB</b> of memory.
     For large datasets or memory-intensive analyses, we recommend activating the <b>Limit table previews</b> option and running <i>MetaboCensoR</i> locally.<br>
     <a href='https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket'
        target='_blank' style='font-weight:700; color:#d96f00;'>
@@ -6744,7 +6744,7 @@ div(
     <span style='color:#d96f00; font-weight:700; font-size:18px;'>
       <i class='fa fa-server'></i> Memory limit
     </span><br>
-    The Web version of <i>MetaboCensoR</i> is limited to <b>1 GB</b> of memory.
+    The Web version of <i>MetaboCensoR</i> is limited to <b>4 GB</b> of memory.
     For large datasets or memory-intensive analyses, we recommend activating the <b>Limit table previews</b> option and running <i>MetaboCensoR</i> locally.<br>
     <a href='https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket'
        target='_blank' style='font-weight:700; color:#d96f00;'>
