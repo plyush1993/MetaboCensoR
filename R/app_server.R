@@ -1592,7 +1592,7 @@ observeEvent(input$clear_shared, {
 
   tags$p(
     style = "margin-top:10px;  margin-bottom:8px;",
-    "Web version memory limit: 1 GB. ",
+    "Web version memory limit: 4 GB. ",
     "For large datasets or memory-intensive analyses, we recommend activating the “Limit table previews” option and running MetaboCensoR locally. "
   ),
 
