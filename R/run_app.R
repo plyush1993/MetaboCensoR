@@ -1,7 +1,7 @@
 #' Run the MetaboCensoR Application
 #'
 #' Run the MetaboCensoR Application locally. Shiny deployment
-#' \href{https://plyush1993.shinyapps.io/metabocensor/}{here}.
+#' \href{https://plyush1993-metabocensor.share.connect.posit.cloud/}{here}.
 #' @param max_size_gb Numeric. The maximum allowed file upload size in GBs. Defaults to 5.
 #' @param ... Additional arguments passed to \code{\link[shiny]{shinyApp}}.
 #'
