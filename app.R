@@ -3239,7 +3239,29 @@ mainPanel(
              <b>About</b> tab
              </a> for more information.'
           )
-        )
+        ),
+        
+        div(
+    style = "
+      font-size: 14px;
+      line-height: 1.5;
+      color: #555;
+      background-color: #f8f9fa;
+      border-left: 4px solid #e67e22;
+      padding: 10px 14px;
+      margin-top: 20px;
+      border-radius: 3px;
+    ",
+    icon("triangle-exclamation", style = "color: #e67e22;"),
+    HTML(
+      '&nbsp; <b>Note:</b> The web version is subject to both memory usage and credit limits. 
+       For larger datasets or unlimited local use, see the 
+       <a href="https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket" target="_blank" rel="noopener noreferrer">
+       <b>documentation</b>
+       </a> for GUI or standalone installation instructions.'
+    )
+  )
+        
       )
     )
   ),
@@ -6388,7 +6410,7 @@ observeEvent(input$clear_shared, {
 
   tags$p(
     style = "margin-top:10px;  margin-bottom:8px;",
-    "Web version memory limit: 4 GB. ",
+    "The web version is subject to both memory usage and credit limits. ",
     "For large datasets or memory-intensive analyses, we recommend activating the “Limit table previews” option and running MetaboCensoR locally. "
   ),
 
@@ -11086,7 +11108,7 @@ output$help_body <- renderUI({
     <span style='color:#d96f00; font-weight:700; font-size:18px;'>
       <i class='fa fa-server'></i> Memory limit
     </span><br>
-    The Web version of <i>MetaboCensoR</i> is limited to <b>4 GB</b> of memory. 
+    The Web version of <i>MetaboCensoR</i> subject to both memory usage and credit limits. 
     For large datasets or memory-intensive analyses, we recommend activating the <b>Limit table previews</b> option and running <i>MetaboCensoR</i> locally.<br>
     <a href='https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket'
        target='_blank' style='font-weight:700; color:#d96f00;'>
@@ -11146,7 +11168,7 @@ br(),
     <span style='color:#d96f00; font-weight:700; font-size:18px;'>
       <i class='fa fa-server'></i> Memory limit
     </span><br>
-    The Web version of <i>MetaboCensoR</i> is limited to <b>4 GB</b> of memory.
+    The Web version of <i>MetaboCensoR</i> subject to both memory usage and credit limits.
     For large datasets or memory-intensive analyses, we recommend activating the <b>Limit table previews</b> option and running <i>MetaboCensoR</i> locally.<br>
     <a href='https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket'
        target='_blank' style='font-weight:700; color:#d96f00;'>
@@ -11540,7 +11562,7 @@ div(
     <span style='color:#d96f00; font-weight:700; font-size:18px;'>
       <i class='fa fa-server'></i> Memory limit
     </span><br>
-    The Web version of <i>MetaboCensoR</i> is limited to <b>4 GB</b> of memory.
+    The Web version of <i>MetaboCensoR</i> subject to both memory usage and credit limits.
     For large datasets or memory-intensive analyses, we recommend activating the <b>Limit table previews</b> option and running <i>MetaboCensoR</i> locally.<br>
     <a href='https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket'
        target='_blank' style='font-weight:700; color:#d96f00;'>
