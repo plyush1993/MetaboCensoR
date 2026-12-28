@@ -34,9 +34,11 @@ Check compatibility with [`input examples`](https://github.com/plyush1993/Metabo
 </details><br>
 
 ### Launch the App :rocket:
-**Shiny Web Deployment**<br>
+**Shiny-Posit: Server-hosted app**<br>
 [**`plyush1993-metabocensor.share.connect.posit.cloud`**](https://plyush1993-metabocensor.share.connect.posit.cloud/) <br><br>
-**Install Locally**<br>
+**Shinylive: Browser-based app**<br>
+[**`plyush1993.github.io/MetaboCensoR-shinylive/`**](https://plyush1993.github.io/MetaboCensoR-shinylive/) <br><br>
+**R: Local installation**<br>
 
 ```r
 if (!require("BiocManager", quietly = TRUE)) {
@@ -52,7 +54,7 @@ or
 if (!requireNamespace("pak", quietly = TRUE)) install.packages("pak")
 pak::pak("plyush1993/MetaboCensoR")
 ```
-**Run Locally**
+**Run GUI Locally**
 ```r
 MetaboCensoR::run_metabocensor()
 ```
