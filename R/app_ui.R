@@ -695,7 +695,29 @@ mainPanel(
              <b>About</b> tab
              </a> for more information.'
           )
-        )
+        ),
+
+        div(
+    style = "
+      font-size: 14px;
+      line-height: 1.5;
+      color: #555;
+      background-color: #f8f9fa;
+      border-left: 4px solid #e67e22;
+      padding: 10px 14px;
+      margin-top: 20px;
+      border-radius: 3px;
+    ",
+    icon("triangle-exclamation", style = "color: #e67e22;"),
+    HTML(
+      '&nbsp; <b>Note:</b> The web version is subject to both memory usage and credit limits.
+       For larger datasets or unlimited local use, see the
+       <a href="https://github.com/plyush1993/MetaboCensoR#launch-the-app-rocket" target="_blank" rel="noopener noreferrer">
+       <b>documentation</b>
+       </a> for GUI or standalone installation instructions.'
+    )
+  )
+
       )
     )
   ),
