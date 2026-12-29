@@ -123,7 +123,7 @@
 - Added consistent neutral mass control
 - Optimized operational order in NL search
 - Performance optimization for some tibble-based functions
-- Fixing 3M-H adduct calculation
+- Fixing 3M-H; 2M+3H2O+2H; M+IsoProp+Na+H calculations, revised mass diffs for others
 - Added extended Neutral Losses List in repo & description
 - Updating links from *shinyapps.io* to *connect.posit.cloud*
 - Minor UI and documentation refinements
