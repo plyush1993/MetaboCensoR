@@ -3033,7 +3033,7 @@ ui <- fluidPage(
               ")),
               bsTooltip(
                 id = "btn", 
-                title = "<b>Choose peak table type and then select specified columns</b><br><br>Examples of accessible data are provided in the GitHub repository (see details in About Tab)<br><br>Try the Example dataset by clicking the button to overview the functionality<br><br>Note: for xcms type rt column is automatically converted to min", 
+                title = "<b>Choose peak table type and then select specified columns</b><br><br>Examples of accessible data are provided in the GitHub repository (see details in About Tab)<br><br>Try the Example dataset by clicking the button to overview the functionality<br><br>Note: Missing and non-numeric values in selected sample-intensity columns are replaced with zero<br><br>Note: for xcms type rt column is automatically converted to min", 
                 placement = "right", 
                 trigger = "click", 
                 options = list(container = "body", html = TRUE)
@@ -11186,6 +11186,8 @@ br(),
     Briefly, methanol extracts from the plant ashwagandha [<i>Withania somnifera</i> (L.) Dunal] together with blanks were analyzed on Thermo Q-Exactive Plus Orbitrap in DDA positive mode. Raw mzML files were then processed in mzMine in default pre-settings for UPLC-DDA.<br>")),
       br(),
       div(class="highlight", "Tip: If 'No sample columns' message, your sample keywords don’t match sample column names."),
+      br(),
+      div(class="highlight", "Note: missing and non-numeric values in selected sample-intensity columns are replaced with zero."),
       br(),
       div(class="highlight", "Note: for xcms type rt column is automatically converted to min."),
       br(),
