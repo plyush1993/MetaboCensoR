@@ -119,7 +119,7 @@
 <br>
 <br>
 
-### **`V.1.7.0`** 2026.12.27
+### **`V.1.7.0`** 2026.12.30
 - Added consistent neutral mass control
 - Optimized operational order in NL search
 - Performance optimization for some tibble-based functions
