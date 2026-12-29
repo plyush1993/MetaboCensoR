@@ -1,9 +1,14 @@
 #' Run the MetaboCensoR Application
 #'
-#' Run the MetaboCensoR Application locally. Shiny deployment
-#' \href{https://plyush1993-metabocensor.share.connect.posit.cloud/}{here}.
+#' Run the MetaboCensoR application locally in R.
+#' Alternatively, access the server-hosted
+#' \href{https://plyush1993-metabocensor.share.connect.posit.cloud/}{Posit Connect deployment}
+#' or the browser-based
+#' \href{https://plyush1993.github.io/MetaboCensoR-shinylive/}{Shinylive deployment},
+#' which requires no R installation.\cr
+#' Running the application locally in R is recommended for performance and stability.
 #' @param max_size_gb Numeric. The maximum allowed file upload size in GBs. Defaults to 5.
-#' @param ... Additional arguments passed to \code{\link[shiny]{shinyApp}}.
+#' @param ... Additional arguments passed to \code{\link[shiny]{runApp}}.
 #'
 #' @references To be updated.
 #'
