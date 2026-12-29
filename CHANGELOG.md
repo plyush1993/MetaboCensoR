@@ -126,4 +126,5 @@
 - Fixing 3M-H; 2M+3H2O+2H; M+IsoProp+Na+H calculations, revised mass diffs for others
 - Added extended Neutral Losses List in repo & description
 - Updating links from *shinyapps.io* to *connect.posit.cloud*
+- Added deployment in *shinylive*
 - Minor UI and documentation refinements
