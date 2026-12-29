@@ -489,7 +489,7 @@ shiny::fluidPage(
               ")),
               bsTooltip(
                 id = "btn",
-                title = "<b>Choose peak table type and then select specified columns</b><br><br>Examples of accessible data are provided in the GitHub repository (see details in About Tab)<br><br>Try the Example dataset by clicking the button to overview the functionality<br><br>Note: for xcms type rt column is automatically converted to min",
+                title = "<b>Choose peak table type and then select specified columns</b><br><br>Examples of accessible data are provided in the GitHub repository (see details in About Tab)<br><br>Try the Example dataset by clicking the button to overview the functionality<br><br>Note: Missing and non-numeric values in selected sample-intensity columns are replaced with zero<br><br>Note: for xcms type rt column is automatically converted to min",
                 placement = "right",
                 trigger = "click",
                 options = list(container = "body", html = TRUE)
